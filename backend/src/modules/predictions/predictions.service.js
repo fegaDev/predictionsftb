@@ -36,7 +36,7 @@ function countTeamMatches(history, teamId) {
  *    no se filtra información futura;
  *  - si no hay histórico suficiente, se abstiene y explica por qué.
  */
-export function getMatchPredictions(db, match, { now = new Date() } = {}) {
+export function getMatchPredictions(db, match, { now = new Date(), requireScheduled = true } = {}) {
   const generatedAt = now.toISOString();
   const dataCutoffAt = generatedAt;
 
@@ -46,7 +46,7 @@ export function getMatchPredictions(db, match, { now = new Date() } = {}) {
     dataCutoffAt,
   };
 
-  if (match.status !== 'scheduled') {
+  if (requireScheduled && match.status !== 'scheduled') {
     return {
       ...base,
       available: false,

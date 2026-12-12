@@ -19,6 +19,10 @@
     "lint": "npm run lint -w backend && npm run lint -w frontend",
     "migrate": "npm run migrate -w backend",
     "ingest:synthetic": "npm run ingest:synthetic -w backend",
-    "seed": "npm run seed -w backend"
+    "seed": "npm run seed -w backend",
+    "freeze": "npm run freeze -w backend",
+    "backtest": "npm run backtest -w backend",
+    "evaluate": "npm run evaluate -w backend",
+    "demo:prepare": "npm run seed && npm run backtest && npm run freeze && npm run evaluate"
   }
 }

@@ -11,10 +11,11 @@ Empieza por fútbol.
 
 ## Estado actual
 
-**Fase 3 — motor de predicciones.** Backend con modelo Poisson, línea base,
-abstención explícita y `GET /api/matches/:id/predictions`; el detalle del partido
-muestra las probabilidades de 1X2, doble oportunidad, más/menos 2.5 y ambos
-marcan.
+**Fase 4 — evaluación cronológica.** Predicciones congeladas e inmutables,
+backtest walk-forward con corte en la hora de inicio, evaluación con Brier/log
+loss, calibración, historial auditable y comparación con la línea base. El
+detalle del partido muestra las probabilidades; todavía no hay panel visual de
+rendimiento (Fase 5).
 
 Las fases y su progreso se registran en [`docs/TASKS.md`](docs/TASKS.md).
 
@@ -43,6 +44,15 @@ Requiere **Node.js >= 22** (probado con Node 24).
 ```bash
 npm install          # instala workspaces frontend y backend
 npm run seed         # migra y carga los fixtures sintéticos de demostración
+npm run demo:prepare # seed + backtest + congelar + evaluar (demo de Fase 4)
+```
+
+Comandos internos de evaluación (no expuestos en la API pública):
+
+```bash
+npm run backtest  # congela predicciones walk-forward de partidos finalizados
+npm run freeze    # congela predicciones de los próximos partidos
+npm run evaluate  # compara con resultados y calcula Brier/log loss
 ```
 
 Después, en dos terminales:
@@ -72,6 +82,9 @@ npm run build # build de producción del frontend
 | `GET /api/matches?date=YYYY-MM-DD&competitionId=&status=` | Partidos del día local, filtrados y paginados |
 | `GET /api/matches/:id` | Detalle de un partido |
 | `GET /api/matches/:id/predictions` | Predicción prepartido o abstención con motivos |
+| `GET /api/predictions/history?matchId=&market=&modelId=&mode=` | Historial auditable de predicciones congeladas |
+| `GET /api/models` | Versiones de modelo registradas |
+| `GET /api/models/:id/performance?market=&from=&to=` | Brier, log loss, calibración y comparación con la línea base |
 
 `date` se interpreta en `DISPLAY_TIMEZONE` (por defecto `America/Lima`), aunque
 los instantes se guardan en UTC.
@@ -84,10 +97,13 @@ visible. `npm run seed` es idempotente y puede ejecutarse varias veces.
 
 ## Estado de verificación
 
-- `npm test`: **47 pruebas en 9 suites**, todas en verde.
+- `npm test`: **70 pruebas en 14 suites**, todas en verde.
 - `npm run lint`: sin errores ni advertencias.
 - `npm run build`: build correcto.
 - Endpoints verificados en ejecución real: `/api/health`, `/api/competitions`,
   `/api/matches` (filtros y paginación), `/api/matches/:id`,
-  `/api/matches/:id/predictions` y errores 400/404.
-- Modelo documentado en [`docs/MODEL_CARD.md`](docs/MODEL_CARD.md).
+  `/api/matches/:id/predictions`, `/api/predictions/history`, `/api/models`,
+  `/api/models/:id/performance` y errores 400/404.
+- Pipeline `npm run demo:prepare`: 143 predicciones congeladas de 52 partidos y
+  143 evaluaciones.
+- Modelo y metodología documentados en [`docs/MODEL_CARD.md`](docs/MODEL_CARD.md).

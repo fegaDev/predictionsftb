@@ -3,6 +3,12 @@
  * Se usa como referencia para comprobar si el Poisson aporta algo (Fase 4).
  * Suavizado de Laplace para evitar probabilidades de 0 en muestras pequeñas.
  */
+export const BASELINE_MODEL = {
+  id: 'baseline-frequencies',
+  version: '0.1.0',
+  config: { method: 'laplace', smoothing: 3, markets: ['match_result'] },
+};
+
 export function frequencyBaseline(matches) {
   let homeWins = 0;
   let draws = 0;

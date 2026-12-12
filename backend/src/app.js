@@ -6,6 +6,8 @@ import { errorHandler, notFoundHandler } from './middleware/errors.js';
 import { competitionsRouter } from './modules/competitions/competitions.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
 import { matchesRouter } from './modules/matches/matches.routes.js';
+import { modelsRouter } from './modules/models/models.routes.js';
+import { predictionsHistoryRouter } from './modules/predictions/predictions-history.routes.js';
 import { predictionsRouter } from './modules/predictions/predictions.routes.js';
 
 /**
@@ -29,6 +31,8 @@ export function createApp({
   app.use('/api/competitions', competitionsRouter({ db }));
   app.use('/api/matches', predictionsRouter({ db, clock }));
   app.use('/api/matches', matchesRouter({ db, timeZone }));
+  app.use('/api/models', modelsRouter({ db }));
+  app.use('/api/predictions', predictionsHistoryRouter({ db }));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

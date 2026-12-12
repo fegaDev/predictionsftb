@@ -180,6 +180,55 @@ Reglas: solo partidos `scheduled`, solo datos anteriores a `dataCutoffAt`, matri
 normalizada y mercados derivados de la misma distribución. Detalle en
 [`MODEL_CARD.md`](MODEL_CARD.md).
 
+### `GET /api/predictions/history`
+
+Historial auditable de predicciones congeladas. Filtros opcionales `matchId`,
+`market`, `modelId`, `mode` (`live` \| `backtest`), `limit` (1–200) y `offset`.
+
+```json
+{
+  "data": [
+    {
+      "id": 12,
+      "mode": "backtest",
+      "market": "match_result",
+      "selection": "home",
+      "line": null,
+      "probability": 0.44,
+      "generatedAt": "2026-11-10T20:00:00.000Z",
+      "dataCutoffAt": "2026-11-10T20:00:00.000Z",
+      "model": { "versionId": 1, "id": "poisson-1x2", "version": "0.1.0" },
+      "match": { "id": 7, "kickoffAt": "2026-11-10T20:00:00.000Z", "status": "finished", "homeGoals": 2, "awayGoals": 1 },
+      "evaluation": { "status": "evaluated", "outcome": "home", "won": true, "brier": 0.3136, "logLoss": 0.8209 }
+    }
+  ],
+  "meta": { "limit": 50, "offset": 0, "total": 143 }
+}
+```
+
+Las filas reflejan la predicción **congelada**; la probabilidad nunca se
+recalcula al consultar.
+
+### `GET /api/models`
+
+Versiones de modelo registradas con su configuración congelada.
+
+### `GET /api/models/:id/performance?market=&from=&to=`
+
+Métricas de una versión concreta sobre predicciones evaluadas:
+
+- `sample`: selecciones, partidos, `void` y rango de fechas.
+- `markets`: por mercado, `brier`, `logLoss` y `accuracy`. Los mercados de clases
+  mutuamente excluyentes se agregan por partido; doble oportunidad se evalúa por
+  selección binaria porque sus eventos se solapan.
+- `overall`: media de las selecciones evaluadas (informativa).
+- `calibration`: bins del 0–1 con probabilidad media y frecuencia observada.
+- `baselineComparison`: línea base sobre **los mismos partidos** con evaluación
+  de ambos modelos (solo 1X2).
+
+`from`/`to` son fechas UTC (`YYYY-MM-DD`) aplicadas a `kickoff_at`. El detalle
+metodológico está en [`MODEL_CARD.md`](MODEL_CARD.md).
+
 ### Errores
 
 Formato único: `{ "error": { "code": "...", "message": "..." } }`.
@@ -202,6 +251,26 @@ proveedor (fixtures sintéticos)
   transacción en lugar de guardar datos dudosos.
 - La ingesta se ejecuta con un comando interno (`npm run ingest:synthetic`), no
   desde la API pública.
+
+## 5.2 Evaluación cronológica
+
+```text
+backtest-cli  → congela predicciones con corte = hora de inicio del partido
+freeze-cli    → congela predicciones de partidos programados (uso "live")
+evaluate-cli  → compara con el marcador final y calcula Brier/log loss
+performance   → agrega métricas, calibración y comparación con la línea base
+```
+
+- Las predicciones son **append-only**: los triggers de la migración 002
+  bloquean `UPDATE` y `DELETE`. Una corrección se registra como una evaluación
+  nueva, no sobrescribiendo el pronóstico.
+- El backtest walk-forward usa `data_cutoff_at = kickoff_at`, así que solo entran
+  datos anteriores al partido y nunca se predicen encuentros posteriores a
+  `now`.
+- Partidos aplazados o cancelados quedan como `void`: no cuentan como acierto ni
+  como error.
+- La comparación con la línea base usa únicamente partidos evaluados por ambos
+  modelos, para no comparar tamaños muestrales distintos.
 
 ## 6. Modelo de datos inicial (SQLite)
 
@@ -254,6 +323,51 @@ Reglas:
 - `postponed` y `cancelled` se gestionan explícitamente y **no** cuentan como
   derrota de una predicción.
 - Un partido finalizado debe tener ambos marcadores; uno no finalizado, ninguno.
+
+**model_versions** (migración 002)
+
+| columna | tipo | notas |
+| --- | --- | --- |
+| `id` | INTEGER PK | |
+| `model_id` | TEXT NOT NULL | p. ej. `poisson-1x2` |
+| `version` | TEXT NOT NULL | versión semántica |
+| `config_json` | TEXT NOT NULL | configuración congelada |
+| `created_at` | TEXT NOT NULL | |
+
+Único `(model_id, version)`: cambiar la configuración exige subir versión.
+
+**predictions** (append-only)
+
+| columna | tipo | notas |
+| --- | --- | --- |
+| `id` | INTEGER PK | |
+| `model_version_id` | INTEGER FK → model_versions | |
+| `match_id` | INTEGER FK → matches | |
+| `mode` | TEXT | `live` \| `backtest` |
+| `market` | TEXT | `match_result` \| `double_chance` \| `over_under_2_5` \| `both_teams_score` |
+| `selection` | TEXT NOT NULL | |
+| `line` | REAL | 2.5 en over/under; NULL en el resto |
+| `probability` | REAL NOT NULL | CHECK 0–1 |
+| `generated_at` / `data_cutoff_at` | TEXT NOT NULL | UTC |
+| `inputs_json` | TEXT NOT NULL | tamaño muestral y medias usadas |
+| `created_at` | TEXT NOT NULL | |
+
+Índice único sobre `(model_version_id, match_id, mode, market, selection,
+COALESCE(line, -1))`. Triggers `predictions_no_update` y `predictions_no_delete`.
+
+**prediction_evaluations**
+
+| columna | tipo | notas |
+| --- | --- | --- |
+| `id` | INTEGER PK | |
+| `prediction_id` | INTEGER UNIQUE FK | una evaluación por predicción |
+| `match_id` | INTEGER FK → matches | |
+| `status` | TEXT | `evaluated` \| `void` |
+| `outcome` | TEXT | resultado observado |
+| `won` | INTEGER | 0/1, NULL si void |
+| `brier` / `log_loss` | REAL | NULL si void |
+| `evaluated_at` | TEXT NOT NULL | |
+| `note` | TEXT | motivo del void |
 
 ## 7. Pruebas
 

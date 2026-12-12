@@ -4,9 +4,10 @@ Ficha del modelo estadístico del MVP. Complementa a
 [`ARCHITECTURE.md`](ARCHITECTURE.md) y a las reglas de
 [`../AGENTS.md`](../AGENTS.md).
 
-> **Estado:** modelo inicial, **no calibrado** y entrenado únicamente con datos
-> sintéticos. Las probabilidades son estimaciones con incertidumbre, no
-> certezas, y no constituyen consejo de apuestas.
+> **Estado:** modelo inicial, evaluado únicamente con datos sintéticos y con una
+> muestra pequeña. Las probabilidades son estimaciones con incertidumbre, no
+> certezas, y no constituyen consejo de apuestas. Con los datos actuales **no se
+> ha demostrado** que supere a la línea base (ver §10.1).
 
 ## 1. Identificación
 
@@ -152,11 +153,49 @@ con cifras inventadas.
 - los goles esperados se recortan a los límites;
 - con histórico insuficiente se produce abstención explícita;
 - **ausencia de fuga de información:** insertar un partido "futuro" finalizado
-  con un resultado extremo no altera las probabilidades de un corte anterior.
+  con un resultado extremo no altera las probabilidades de un corte anterior;
+- **inmutabilidad:** `UPDATE`/`DELETE` sobre predicciones congeladas fallan;
+- **walk-forward:** cada predicción de backtest tiene
+  `data_cutoff_at = kickoff_at`, no se predicen partidos posteriores a `now` y
+  la repetición es idempotente;
+- **void:** un partido aplazado no genera acierto ni error;
+- **métricas:** Brier y log loss verificados contra valores calculados a mano;
+- **agregación:** 1X2/over-under/ambos marcan por partido y doble oportunidad por
+  selección binaria.
 
-**No validado todavía (Fase 4):** calibración, Brier score, log loss, evaluación
-walk-forward, comparación formal con la línea base. Hasta entonces no se afirma
-que el modelo aporte valor predictivo.
+## 10.1 Evaluación cronológica (Fase 4)
+
+Metodología implementada:
+
+1. **Backtest walk-forward:** para cada partido finalizado se congela la
+   predicción con corte en `kickoff_at`. El modelo nunca ve el resultado que
+   intenta predecir.
+2. **Evaluación:** al terminar el partido se calculan Brier y log loss binarios
+   por selección; los mercados multiclase se agregan por partido.
+3. **Calibración:** bins de amplitud 0.1 con probabilidad media frente a
+   frecuencia observada.
+4. **Comparación:** la línea base se evalúa sobre los mismos partidos.
+
+Resultado con el histórico sintético (semilla fija, 11 partidos evaluables al
+superar el umbral de abstención):
+
+| Mercado | Brier | Log loss | Acierto |
+| --- | --- | --- | --- |
+| 1X2 (Poisson) | 0.744 | 2.107 | 45.5 % |
+| 1X2 (línea base) | 0.736 | 2.073 | 36.4 % |
+| Doble oportunidad | 0.248 | 0.702 | 66.7 % |
+| Más/menos 2.5 | 0.565 | 1.532 | 36.4 % |
+| Ambos marcan | 0.536 | 1.462 | 54.5 % |
+
+**Interpretación honesta:** el Poisson *no* supera a la línea base en Brier con
+esta muestra (0.744 frente a 0.736). La diferencia es pequeña, el tamaño muestral
+es mínimo y los datos son sintéticos: **no hay evidencia para afirmar que el
+modelo aporte valor predictivo**. Tampoco se seleccionan solo los aciertos ni se
+usa la tasa de acierto como medida de calidad.
+
+**Pendiente:** repetir la evaluación con datos reales autorizados, más partidos y
+ventanas cronológicas; considerar Dixon-Coles u otros ajustes solo si mejoran de
+forma sostenida y calibrada.
 
 ## 11. Condiciones de uso
 

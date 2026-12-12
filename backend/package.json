@@ -10,6 +10,9 @@
     "migrate": "node src/database/migrate-cli.js",
     "ingest:synthetic": "node src/modules/ingest/ingest-cli.js",
     "seed": "node src/database/migrate-cli.js && node src/modules/ingest/ingest-cli.js",
+    "freeze": "node src/modules/predictions/freeze-cli.js",
+    "backtest": "node src/modules/predictions/backtest-cli.js",
+    "evaluate": "node src/modules/evaluation/evaluate-cli.js",
     "test": "vitest run",
     "lint": "eslint ."
   },

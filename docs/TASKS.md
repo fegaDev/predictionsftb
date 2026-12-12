@@ -28,7 +28,7 @@ Detalle técnico en [`ARCHITECTURE.md`](ARCHITECTURE.md); reglas de trabajo en
 - [x] `frontend/`: Vite + React + Tailwind + Router (shadcn/ui se añade en Fase 2).
 - [x] Pantalla de estado que consuma `/api/health` (loading / error / ok).
 - [x] Verificar `build`, `lint` y `test`.
-- [ ] Commit inicial en git. *Pendiente de autorización explícita.*
+- [x] Commit inicial en git.
 
 ## Fase 2 — Ingesta y visualización de partidos
 
@@ -39,7 +39,7 @@ Detalle técnico en [`ARCHITECTURE.md`](ARCHITECTURE.md); reglas de trabajo en
 - [x] Dashboard de partidos con filtros, hora local y estados vacío/error.
 - [x] Detalle de partido con datos disponibles y aviso de datos sintéticos.
 - [x] Pruebas de normalización, ingesta idempotente, fechas y API.
-- [ ] Commit de la fase 2. *Pendiente de autorización explícita.*
+- [x] Commit de la fase 2.
 
 ## Fase 3 — Motor base y Poisson
 
@@ -51,14 +51,20 @@ Detalle técnico en [`ARCHITECTURE.md`](ARCHITECTURE.md); reglas de trabajo en
       ausencia de datos futuros).
 - [x] `GET /api/matches/:id/predictions` y panel de predicción en el detalle.
 - [x] `docs/MODEL_CARD.md`.
-- [ ] Calibración y evaluación cronológica (Fase 4).
-- [ ] Commit de la fase 3. *Pendiente de autorización explícita.*
+- [x] Calibración y evaluación cronológica (Fase 4).
+- [x] Commit de la fase 3.
 
 ## Fase 4 — Evaluación cronológica
 
-- [ ] Predicciones congeladas e inmutables con fecha de corte.
-- [ ] Evaluación walk-forward, calibración, Brier y log loss.
-- [ ] Historial auditable y comparación con línea base.
+- [x] Predicciones congeladas e inmutables con fecha de corte.
+- [x] Evaluación walk-forward, calibración, Brier y log loss.
+- [x] Historial auditable y comparación con línea base.
+- [x] `GET /api/predictions/history`, `GET /api/models` y
+      `GET /api/models/:id/performance`.
+- [x] Comandos `npm run backtest`, `npm run freeze`, `npm run evaluate` y
+      `npm run demo:prepare`.
+- [x] Pruebas de inmutabilidad, walk-forward, void por aplazamiento y métricas.
+- [ ] Commit de la fase 4. *Pendiente de autorización explícita.*
 
 ## Fase 5 — Dashboard de rendimiento y UX
 

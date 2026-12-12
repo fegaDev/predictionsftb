@@ -164,10 +164,58 @@ alternativas descartadas. No duplicar contenido de `AGENTS.md`.
 
 ---
 
+## 2026-12-12 — Fase 4: evaluación cronológica
+
+### D-023 · Predicciones append-only con triggers
+- **Decisión:** `predictions` no admite `UPDATE` ni `DELETE`; dos triggers de
+  SQLite abortan cualquier intento. La corrección se registra como evaluación
+  nueva.
+- **Motivo:** el historial debe ser auditable. Confiar solo en la disciplina del
+  código es insuficiente; la base de datos impone la regla.
+- **Consecuencia:** para cambiar una predicción hay que crear otra versión de
+  modelo o un registro nuevo, nunca editar el existente.
+
+### D-024 · Walk-forward con corte en la hora de inicio
+- **Decisión:** el backtest congela cada partido finalizado usando
+  `data_cutoff_at = kickoff_at` y salta los posteriores a `now`.
+- **Motivo:** replica el escenario real "predecir justo antes de jugar" y evita
+  fugas de información futura. No se reentrena en bloque con el futuro.
+- **Limitación:** el histórico disponible por partido crece con el calendario;
+  los primeros partidos carecen de muestra y quedan sin predicción.
+
+### D-025 · Doble oportunidad evaluada por selección binaria
+- **Decisión:** 1X2, over/under y ambos marcan se agregan como multiclase por
+  partido; la doble oportunidad se evalúa como tres selecciones binarias
+  solapadas.
+- **Motivo:** `homeOrDraw`, `homeOrAway` y `drawOrAway` no son clases
+  mutuamente excluyentes y suman más de 1. Tratarlas como multiclase produciría
+  Brier y log loss incorrectos.
+- **Consecuencia:** las métricas de doble oportunidad y las de 1X2 no son
+  directamente comparables entre sí; se comparan por separado.
+
+### D-026 · Comparación con línea base sobre los mismos partidos
+- **Decisión:** `baselineComparison` solo incluye partidos en los que ambos
+  modelos tienen evaluación.
+- **Motivo:** la línea base se congela incluso cuando Poisson se abstiene; sin
+  alinear la muestra, la comparación favorecería artificialmente a quien cubre
+  más partidos.
+- **Resultado actual (sintético):** con 11 partidos, el Brier de 1X2 es 0.744
+  para Poisson y 0.736 para la línea base. **No se afirma superioridad**; la
+  muestra es demasiado pequeña y los datos no son reales.
+
+### D-027 · Scripts separados en lugar de ingesta automática
+- **Decisión:** `backtest`, `freeze` y `evaluate` son comandos explícitos
+  (`npm run demo:prepare` los encadena). El servidor solo lee.
+- **Motivo:** mantener la API pública de solo lectura y hacer visible cuándo se
+  congelan y evalúan predicciones. En producción se programarían con un job
+  interno autenticado.
+
+---
+
 ## Pendiente de decidir
 
 - Momento de introducir shadcn/ui formalmente (previsto: Fase 5).
-- Estrategia de evaluación: ventana walk-forward, tamaño de bloque y métricas por
-  mercado (Fase 4).
+- Frecuencia de congelación/evaluación en un despliegue real (cron, job interno).
 - Si se persiste el histórico de entrenamiento por predicción o solo su
   referencia (`data_cutoff_at` + versión de modelo).
+- Criterio para retirar una versión de modelo con mal rendimiento sostenido.
