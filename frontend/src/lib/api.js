@@ -1,5 +1,15 @@
 const BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '/api').replace(/\/$/, '');
 
+function buildQuery(params = {}) {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined || value === null || value === '') continue;
+    search.set(key, String(value));
+  }
+  const query = search.toString();
+  return query ? `?${query}` : '';
+}
+
 /**
  * Cliente HTTP mínimo. Centraliza la URL base y normaliza los errores
  * para que los componentes no dependan del formato de respuesta.
@@ -19,8 +29,26 @@ export async function getJson(path, { signal } = {}) {
 
   if (!response.ok) {
     const message = body?.error?.message ?? `La API respondió ${response.status}`;
-    throw new Error(message);
+    const error = new Error(message);
+    error.status = response.status;
+    throw error;
   }
 
   return body;
+}
+
+export function getHealth({ signal } = {}) {
+  return getJson('/health', { signal });
+}
+
+export function getCompetitions({ signal } = {}) {
+  return getJson('/competitions', { signal });
+}
+
+export function getMatches(params, { signal } = {}) {
+  return getJson(`/matches${buildQuery(params)}`, { signal });
+}
+
+export function getMatch(id, { signal } = {}) {
+  return getJson(`/matches/${id}`, { signal });
 }

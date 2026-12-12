@@ -3,7 +3,9 @@ import { APP_VERSION } from './config/version.js';
 import { env } from './config/env.js';
 import { corsMiddleware } from './middleware/cors.js';
 import { errorHandler, notFoundHandler } from './middleware/errors.js';
+import { competitionsRouter } from './modules/competitions/competitions.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
+import { matchesRouter } from './modules/matches/matches.routes.js';
 
 /**
  * Construye la aplicación Express con sus dependencias inyectadas.
@@ -13,6 +15,7 @@ export function createApp({
   db,
   version = APP_VERSION,
   corsOrigin = env.CORS_ORIGIN,
+  timeZone = env.DISPLAY_TIMEZONE,
 }) {
   const app = express();
 
@@ -21,6 +24,8 @@ export function createApp({
   app.use(corsMiddleware(corsOrigin));
 
   app.use('/api', healthRouter({ db, version }));
+  app.use('/api/competitions', competitionsRouter({ db }));
+  app.use('/api/matches', matchesRouter({ db, timeZone }));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

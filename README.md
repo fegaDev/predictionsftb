@@ -11,8 +11,9 @@ Empieza por fútbol.
 
 ## Estado actual
 
-**Fase 1 — esqueleto funcional.** Backend con `/api/health`, SQLite con
-migraciones y frontend que muestra el estado del servicio.
+**Fase 2 — ingesta sintética y visualización de partidos.** Backend con
+`/api/competitions` y `/api/matches`, ingesta idempotente de fixtures sintéticos
+y dashboard con filtros por fecha local, competición y estado.
 
 Las fases y su progreso se registran en [`docs/TASKS.md`](docs/TASKS.md).
 
@@ -39,7 +40,7 @@ Requiere **Node.js >= 22** (probado con Node 24).
 
 ```bash
 npm install          # instala workspaces frontend y backend
-npm run migrate      # crea backend/data/sports.db con el esquema inicial
+npm run seed         # migra y carga los fixtures sintéticos de demostración
 ```
 
 Después, en dos terminales:
@@ -55,14 +56,33 @@ cambiar los valores por defecto. El `.env` no se versiona.
 Comprobaciones:
 
 ```bash
-npm test      # pruebas de API y migraciones (Vitest + Supertest)
+npm test      # pruebas de API, ingesta, normalización, fechas y migraciones
 npm run lint  # ESLint en backend y frontend
 npm run build # build de producción del frontend
 ```
 
+## Endpoints de la API
+
+| Método y ruta | Descripción |
+| --- | --- |
+| `GET /api/health` | Estado de la API y de SQLite |
+| `GET /api/competitions` | Competiciones ordenadas por nombre |
+| `GET /api/matches?date=YYYY-MM-DD&competitionId=&status=` | Partidos del día local, filtrados y paginados |
+| `GET /api/matches/:id` | Detalle de un partido |
+
+`date` se interpreta en `DISPLAY_TIMEZONE` (por defecto `America/Lima`), aunque
+los instantes se guardan en UTC.
+
+## Datos de demostración
+
+Los datos son **sintéticos**: competiciones, equipos y marcadores ficticios con
+`source = "synthetic"`. No representan partidos reales y la UI lo indica de forma
+visible. `npm run seed` es idempotente y puede ejecutarse varias veces.
+
 ## Estado de verificación
 
-- `npm test`: **6 pruebas en 2 suites**, todas en verde.
+- `npm test`: **29 pruebas en 6 suites**, todas en verde.
 - `npm run lint`: sin errores ni advertencias.
 - `npm run build`: build correcto.
-- `GET /api/health`: verificado respondiendo `200` con la base de datos disponible.
+- Endpoints verificados en ejecución real: `/api/health`, `/api/competitions`,
+  `/api/matches` (filtros y paginación), `/api/matches/:id`, y errores 400/404.

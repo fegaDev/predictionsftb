@@ -91,8 +91,47 @@ alternativas descartadas. No duplicar contenido de `AGENTS.md`.
 
 ---
 
+## 2026-12-12 — Fase 2: ingesta y visualización
+
+### D-014 · Fixtures sintéticos con forma de proveedor externo
+- **Decisión:** los fixtures imitan la estructura `fixture/league/teams/goals`
+  de un proveedor real y usan ids `syn-*` con `source = "synthetic"`.
+- **Motivo:** ejercita el adaptador y la normalización de verdad; sustituir el
+  proveedor sintético por uno real no obliga a tocar el resto.
+- **Garantía:** ningún dato puede confundirse con un resultado real; la UI lo
+  indica y el `source` queda en la base de datos.
+
+### D-015 · Ingesta idempotente con `upsert` por `(source, external_ref)`
+- **Decisión:** cada registro se inserta o actualiza por su clave natural;
+  `captured_at` se conserva y `updated_at` refleja la última ingesta.
+- **Motivo:** evitar duplicados y permitir refrescar datos sin borrar historial
+  de captura. Todo ocurre en una transacción.
+
+### D-016 · Filtro por día local traducido a rango UTC
+- **Decisión:** `?date=` se interpreta en `DISPLAY_TIMEZONE` y se convierte a
+  `[inicio, fin)` UTC con `Intl` (sin librería de fechas).
+- **Motivo:** `kickoff_at` se guarda en UTC, pero el usuario piensa en días
+  locales. Se calculan los límites del día siguiente para cubrir días de 23/25 h.
+
+### D-017 · Componentes de UI estilo shadcn escritos a mano
+- **Decisión:** `Card`, `Badge` y utilidades (`cn`) siguen las convenciones de
+  shadcn/ui, pero se escriben en el repo en lugar de ejecutar el CLI.
+- **Motivo:** el CLI añade Radix y muchos archivos que aún no se usan; las
+  dependencias añadidas son `clsx`, `tailwind-merge` y
+  `class-variance-authority`. Los componentes Radix se incorporarán cuando
+  aporten valor (diálogos, menús, selectores complejos).
+- **Riesgo:** los componentes no serán idénticos a los del catálogo; se
+  sustituirán cuando se instale shadcn/ui formalmente.
+
+### D-018 · Comando `seed` para la demostración
+- **Decisión:** `npm run seed` ejecuta migraciones e ingesta sintética.
+- **Motivo:** arrancar la demo con un solo comando sin insertar datos
+  implícitamente al iniciar el servidor.
+
+---
+
 ## Pendiente de decidir
 
 - Estrategia de fixtures sintéticos (JSON estático vs. generador con semilla).
-- Momento de introducir shadcn/ui (previsto: Fase 2, al montar la UI de partidos).
+- Momento de introducir shadcn/ui formalmente (previsto: Fase 5, UI de rendimiento).
 - Si Vite debe leer el `.env` de la raíz mediante `envDir` o con un `.env` propio.

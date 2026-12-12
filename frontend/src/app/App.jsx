@@ -1,12 +1,15 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { AppLayout } from '../components/layout/AppLayout.jsx';
 import { HealthPage } from '../features/health/HealthPage.jsx';
+import { MatchDetailPage } from '../features/matches/MatchDetailPage.jsx';
+import { MatchesPage } from '../features/matches/MatchesPage.jsx';
 
 function NotFoundPage() {
   return (
-    <main className="mx-auto max-w-3xl px-6 py-10">
+    <div>
       <h1 className="text-2xl font-semibold">Página no encontrada</h1>
-      <p className="mt-2 text-slate-600">La ruta solicitada no existe.</p>
-    </main>
+      <p className="mt-2 text-slate-600 dark:text-slate-300">La ruta solicitada no existe.</p>
+    </div>
   );
 }
 
@@ -14,9 +17,12 @@ export function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<HealthPage />} />
-        <Route path="/estado" element={<Navigate to="/" replace />} />
-        <Route path="*" element={<NotFoundPage />} />
+        <Route element={<AppLayout />}>
+          <Route index element={<MatchesPage />} />
+          <Route path="partidos/:id" element={<MatchDetailPage />} />
+          <Route path="estado" element={<HealthPage />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
       </Routes>
     </BrowserRouter>
   );

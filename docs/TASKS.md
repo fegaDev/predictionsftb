@@ -32,11 +32,14 @@ Detalle técnico en [`ARCHITECTURE.md`](ARCHITECTURE.md); reglas de trabajo en
 
 ## Fase 2 — Ingesta y visualización de partidos
 
-- [ ] Adaptador de proveedor con fixtures sintéticos etiquetados.
-- [ ] Normalización de equipos, competiciones y estados.
-- [ ] `GET /api/competitions` y `GET /api/matches?date=&competitionId=`.
-- [ ] Dashboard de partidos con filtros, hora local y estados vacío/error.
-- [ ] Detalle de partido con datos disponibles y fecha de actualización.
+- [x] Adaptador de proveedor con fixtures sintéticos etiquetados.
+- [x] Normalización de equipos, competiciones y estados.
+- [x] `GET /api/competitions` y `GET /api/matches?date=&competitionId=`.
+- [x] `GET /api/matches/:id` con detalle y fecha de captura.
+- [x] Dashboard de partidos con filtros, hora local y estados vacío/error.
+- [x] Detalle de partido con datos disponibles y aviso de datos sintéticos.
+- [x] Pruebas de normalización, ingesta idempotente, fechas y API.
+- [ ] Commit de la fase 2. *Pendiente de autorización explícita.*
 
 ## Fase 3 — Motor base y Poisson
 

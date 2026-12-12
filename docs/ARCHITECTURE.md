@@ -98,8 +98,71 @@ Respuesta `503` si la base de datos no responde:
 }
 ```
 
-El resto de endpoints (`/api/matches`, `/api/competitions`, ...) se documentarán
-en la fase que los implemente.
+El resto de endpoints se documentan a continuación.
+
+### `GET /api/competitions`
+
+```json
+{ "data": [{ "id": 1, "name": "Liga Sintética — División A", "country": "Perú", "source": "synthetic" }] }
+```
+
+### `GET /api/matches`
+
+Query: `date` (`YYYY-MM-DD`, día en `DISPLAY_TIMEZONE`), `competitionId`,
+`status` (`scheduled|live|finished|postponed|cancelled`), `limit` (1–100,
+defecto 50), `offset`.
+
+```json
+{
+  "data": [
+    {
+      "id": 1,
+      "competition": { "id": 1, "name": "Liga Sintética — División A" },
+      "season": "2026",
+      "homeTeam": { "id": 1, "name": "Deportivo Alfa" },
+      "awayTeam": { "id": 2, "name": "Club Beta" },
+      "kickoffAt": "2026-12-12T15:00:00.000Z",
+      "status": "finished",
+      "score": { "home": 2, "away": 1 },
+      "source": "synthetic",
+      "capturedAt": "2026-12-12T16:00:00.000Z",
+      "updatedAt": "2026-12-12T16:00:00.000Z"
+    }
+  ],
+  "meta": { "limit": 50, "offset": 0, "total": 5, "timeZone": "America/Lima", "localDate": "2026-12-12" }
+}
+```
+
+`date` se traduce a un rango UTC `[inicio del día local, inicio del día
+siguiente)` para comparar con `kickoff_at`, que se almacena en UTC.
+
+### `GET /api/matches/:id`
+
+Devuelve `{ "data": <partido> }` con la misma forma, o `404 MATCH_NOT_FOUND`.
+Un `:id` no numérico o no positivo devuelve `400 INVALID_INPUT`.
+
+### Errores
+
+Formato único: `{ "error": { "code": "...", "message": "..." } }`.
+
+## 5.1 Ingesta
+
+```text
+proveedor (fixtures sintéticos)
+  → normalize.js      valida con Zod y mapea estados
+  → ingest.service.js upsert por (source, external_ref) en una transacción
+  → repositories      consultas SQL parametrizadas
+  → routes            contrato público
+```
+
+- Los fixtures sintéticos viven en `backend/src/providers/synthetic/` y usan
+  identificadores `syn-*` con `source = "synthetic"`.
+- La ingesta es idempotente: actualiza campos y `updated_at`, pero conserva
+  `captured_at` de la primera captura.
+- Un estado desconocido o un partido finalizado sin marcador aborta la
+  transacción en lugar de guardar datos dudosos.
+- La ingesta se ejecuta con un comando interno (`npm run ingest:synthetic`), no
+  desde la API pública.
 
 ## 6. Modelo de datos inicial (SQLite)
 
