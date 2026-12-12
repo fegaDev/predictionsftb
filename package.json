@@ -1,0 +1,22 @@
+{
+  "name": "sports-predictions",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Plataforma informativa de análisis y predicciones deportivas",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "dev:backend": "npm run dev -w backend",
+    "dev:frontend": "npm run dev -w frontend",
+    "build": "npm run build -w frontend",
+    "test": "npm run test -w backend",
+    "lint": "npm run lint -w backend && npm run lint -w frontend",
+    "migrate": "npm run migrate -w backend"
+  }
+}

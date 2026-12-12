@@ -1,0 +1,39 @@
+# Dependencias
+node_modules/
+.pnpm-store/
+
+# Artefactos de build
+dist/
+build/
+.vite/
+
+# Entorno y secretos (nunca versionar)
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Base de datos local y datos sintéticos generados
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+data/
+
+# Cobertura y pruebas
+coverage/
+.vitest/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Sistema operativo / editores
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# OpenCode (estado local de la herramienta)
+.opencode/

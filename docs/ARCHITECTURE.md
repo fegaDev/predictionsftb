@@ -1,0 +1,174 @@
+# Arquitectura
+
+Documento vivo y conciso. Las reglas de trabajo, el alcance del producto y los
+criterios estadísticos están en [`../AGENTS.md`](../AGENTS.md); aquí solo se
+concreta la implementación del MVP y de la Fase 1.
+
+## 1. Principios
+
+- **Monolito modular.** Un backend Express y un frontend React en el mismo
+  repositorio, sin microservicios, colas ni servicios externos.
+- **Capas finas.** UI → cliente HTTP → controlador → servicio → repositorio. Se
+  crean capas solo cuando aportan claridad; no se rellenan con archivos vacíos.
+- **Lógica estadística fuera de React.** Los modelos viven en el backend, reciben
+  datos estructurados y no dependen de la UI.
+- **Reproducibilidad.** Migraciones versionadas, semillas explícitas y
+  predicciones inmutables con fecha de corte.
+
+## 2. Estructura del repositorio (objetivo)
+
+```text
+sports-predictions/
+  AGENTS.md
+  README.md
+  .gitignore
+  .env.example
+  package.json            # workspaces npm: frontend, backend
+  frontend/
+    src/
+      app/                # routing y shell
+      components/         # componentes compartidos (shadcn/ui)
+      features/           # matches, predictions, analytics
+      hooks/
+      lib/                # cliente API, formateo de fechas
+      types/
+  backend/
+    src/
+      config/             # lectura y validación de entorno (Zod)
+      modules/            # matches, teams, competitions, statistics,
+                          # odds, predictions, evaluation
+      providers/          # adaptadores de proveedores (sintéticos primero)
+      middleware/         # errores, validación, CORS, rate limit
+      database/           # conexión, migraciones, consultas
+      app.ts              # construcción de la app Express
+      server.ts           # arranque del proceso
+    tests/
+  docs/
+```
+
+El árbol anterior es el objetivo a lo largo del MVP. En cada fase se crean solo
+los directorios que la fase necesita.
+
+## 3. Frontend
+
+- Vite + React + JavaScript, Router para navegación, Tailwind + shadcn/ui para UI.
+- El cliente HTTP centraliza `VITE_API_BASE_URL`; ninguna URL se escribe a mano
+  dentro de componentes.
+- Estados obligatorios por vista: `loading`, `empty`, `error`, `datos incompletos`.
+- Fechas: se reciben en UTC y se muestran con `DISPLAY_TIMEZONE`
+  (`America/Lima` por defecto). El formateo se concentra en `lib/`.
+- Sin secretos ni lógica estadística en el cliente.
+
+## 4. Backend
+
+- Express con JavaScript (ESM), validación de entrada y de entorno con Zod.
+- Middleware de errores uniforme: el cliente recibe `{ error: { code, message } }`
+  sin trazas ni detalles internos.
+- CORS restringido por `CORS_ORIGIN`; rate limiting en producción.
+- Operaciones de ingesta y generación de predicciones no se exponen
+  públicamente: serán comandos internos o endpoints autenticados.
+
+## 5. Contratos API
+
+### `GET /api/health`
+
+Comprueba que la API responde y que la base de datos SQLite es accesible.
+
+Respuesta `200`:
+
+```json
+{
+  "status": "ok",
+  "version": "0.1.0",
+  "timestamp": "2026-12-12T00:00:00.000Z",
+  "uptimeSeconds": 42,
+  "database": { "status": "ok" }
+}
+```
+
+Respuesta `503` si la base de datos no responde:
+
+```json
+{
+  "status": "degraded",
+  "version": "0.1.0",
+  "timestamp": "2026-12-12T00:00:00.000Z",
+  "uptimeSeconds": 42,
+  "database": { "status": "unavailable" }
+}
+```
+
+El resto de endpoints (`/api/matches`, `/api/competitions`, ...) se documentarán
+en la fase que los implemente.
+
+## 6. Modelo de datos inicial (SQLite)
+
+Mínimo de la Fase 1. Se amplía en fases posteriores sin reescribir.
+
+**competitions**
+
+| columna | tipo | notas |
+| --- | --- | --- |
+| `id` | INTEGER PK | |
+| `name` | TEXT NOT NULL | |
+| `country` | TEXT | |
+| `source` | TEXT NOT NULL | origen del dato (`synthetic`, proveedor…) |
+| `external_ref` | TEXT | identificador en el origen |
+| `created_at` | TEXT NOT NULL | ISO 8601 UTC |
+
+**teams**
+
+| columna | tipo | notas |
+| --- | --- | --- |
+| `id` | INTEGER PK | |
+| `name` | TEXT NOT NULL | |
+| `source` | TEXT NOT NULL | |
+| `external_ref` | TEXT | |
+| `created_at` | TEXT NOT NULL | ISO 8601 UTC |
+
+**matches**
+
+| columna | tipo | notas |
+| --- | --- | --- |
+| `id` | INTEGER PK | |
+| `competition_id` | INTEGER FK → competitions | |
+| `season` | TEXT | p. ej. `2026` |
+| `home_team_id` | INTEGER FK → teams | |
+| `away_team_id` | INTEGER FK → teams | |
+| `kickoff_at` | TEXT NOT NULL | ISO 8601 UTC |
+| `status` | TEXT NOT NULL | `scheduled` \| `live` \| `finished` \| `postponed` \| `cancelled` |
+| `home_goals` | INTEGER | NULL si no finalizado |
+| `away_goals` | INTEGER | NULL si no finalizado |
+| `source` | TEXT NOT NULL | |
+| `external_ref` | TEXT | |
+| `captured_at` | TEXT NOT NULL | instante de captura |
+| `updated_at` | TEXT NOT NULL | |
+
+Restricción única `(source, external_ref)` por tabla para deduplicar ingestas.
+Índices previstos: `matches(kickoff_at)`, `matches(competition_id)`,
+`matches(status)`.
+
+Reglas:
+- `postponed` y `cancelled` se gestionan explícitamente y **no** cuentan como
+  derrota de una predicción.
+- Un partido finalizado debe tener ambos marcadores; uno no finalizado, ninguno.
+
+## 7. Pruebas
+
+- **Unitarias (Vitest):** normalización, mercados, límites, abstención, fechas y
+  ausencia de información futura (cuando existan esos módulos).
+- **API (Supertest):** contrato de `/api/health` (200 y 503), validación de
+  parámetros y forma de los errores.
+- **Migraciones:** aplicar desde cero sobre una base temporal y verificar el
+  esquema resultante.
+- Toda verificación se ejecuta realmente antes de afirmar que pasa.
+
+## 8. Criterios de aceptación de la Fase 1
+
+1. `npm install` en la raíz instala frontend y backend vía workspaces.
+2. Las migraciones crean una base SQLite funcional desde cero, de forma repetible.
+3. `GET /api/health` responde `200` con el JSON descrito y `503` si la BD falla.
+4. El frontend arranca, muestra el estado de la API y cubre estados
+   `loading` / `error`.
+5. `build`, `lint` y `test` corren y pasan localmente; se reporta lo comprobado y
+   lo pendiente.
