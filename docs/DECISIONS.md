@@ -130,8 +130,44 @@ alternativas descartadas. No duplicar contenido de `AGENTS.md`.
 
 ---
 
+## 2026-12-12 — Fase 3: motor Poisson
+
+### D-019 · Estimación por razones suavizadas, no por máxima verosimilitud
+- **Decisión:** fuerzas de ataque/defensa como cociente respecto a la media de la
+  competición, con suavizado de 3 "partidos equivalentes" hacia esa media.
+- **Motivo:** es explicable, determinista, estable con muestras pequeñas y fácil
+  de auditar. Un ajuste MLE iterativo añade complejidad que aún no está
+  justificada por los datos disponibles.
+- **Alternativa descartada:** MLE/Dixon-Coles (se reconsiderará cuando haya
+  datos reales y evaluación walk-forward que lo respalde).
+
+### D-020 · Umbrales de abstención explícitos
+- **Decisión:** 20 partidos finalizados de competición y 4 por equipo antes del
+  corte; si no se cumplen, la API responde `available: false` con motivos.
+- **Motivo:** preferimos no predecir antes que predecir con datos insuficientes.
+  Los umbrales están en `model.config.js` y documentados en `MODEL_CARD.md`.
+
+### D-021 · Histórico sintético determinista con semilla
+- **Decisión:** mini-liga de 4 equipos por competición (48 partidos) generada con
+  PRNG sembrado, fijada en el código.
+- **Motivo:** el motor necesita histórico para poder estimar; una semilla fija
+  hace que pruebas y demo sean reproducibles. Se mantiene la etiqueta
+  `source = "synthetic"` y el aviso en la UI.
+- **Riesgo:** los resultados no tienen valor estadístico real; la calibración
+  queda pendiente de datos autorizados.
+
+### D-022 · Predicción bajo demanda (sin persistencia todavía)
+- **Decisión:** en Fase 3 las predicciones se calculan en cada petición; no se
+  guardan. La congelación inmutable y el historial llegan en Fase 4.
+- **Motivo:** separar el motor determinista de la persistencia/evaluación reduce
+  el riesgo de congelar predicciones con un motor aún en revisión.
+
+---
+
 ## Pendiente de decidir
 
-- Estrategia de fixtures sintéticos (JSON estático vs. generador con semilla).
-- Momento de introducir shadcn/ui formalmente (previsto: Fase 5, UI de rendimiento).
-- Si Vite debe leer el `.env` de la raíz mediante `envDir` o con un `.env` propio.
+- Momento de introducir shadcn/ui formalmente (previsto: Fase 5).
+- Estrategia de evaluación: ventana walk-forward, tamaño de bloque y métricas por
+  mercado (Fase 4).
+- Si se persiste el histórico de entrenamiento por predicción o solo su
+  referencia (`data_cutoff_at` + versión de modelo).

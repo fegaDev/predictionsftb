@@ -52,3 +52,7 @@ export function getMatches(params, { signal } = {}) {
 export function getMatch(id, { signal } = {}) {
   return getJson(`/matches/${id}`, { signal });
 }
+
+export function getMatchPredictions(id, { signal } = {}) {
+  return getJson(`/matches/${id}/predictions`, { signal });
+}

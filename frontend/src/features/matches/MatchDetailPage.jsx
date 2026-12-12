@@ -1,5 +1,6 @@
 import { Link, useParams } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card.jsx';
+import { PredictionsPanel } from '../predictions/PredictionsPanel.jsx';
 import { useMatch } from '../../hooks/useMatch.js';
 import { formatDateLong, formatDateTime, formatTime } from '../../lib/format.js';
 import { MatchStatusBadge } from './MatchStatusBadge.jsx';
@@ -102,6 +103,8 @@ export function MatchDetailPage() {
           pruebas.
         </p>
       )}
+
+      <PredictionsPanel matchId={match.id} />
 
       <div className="grid gap-4 md:grid-cols-2">
         <Card>

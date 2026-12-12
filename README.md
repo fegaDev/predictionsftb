@@ -11,9 +11,10 @@ Empieza por fútbol.
 
 ## Estado actual
 
-**Fase 2 — ingesta sintética y visualización de partidos.** Backend con
-`/api/competitions` y `/api/matches`, ingesta idempotente de fixtures sintéticos
-y dashboard con filtros por fecha local, competición y estado.
+**Fase 3 — motor de predicciones.** Backend con modelo Poisson, línea base,
+abstención explícita y `GET /api/matches/:id/predictions`; el detalle del partido
+muestra las probabilidades de 1X2, doble oportunidad, más/menos 2.5 y ambos
+marcan.
 
 Las fases y su progreso se registran en [`docs/TASKS.md`](docs/TASKS.md).
 
@@ -26,6 +27,7 @@ Las fases y su progreso se registran en [`docs/TASKS.md`](docs/TASKS.md).
 | [`docs/TASKS.md`](docs/TASKS.md) | Checklist por fases con estado |
 | [`docs/DECISIONS.md`](docs/DECISIONS.md) | Registro breve de decisiones técnicas |
 | [`docs/DATA_SOURCES.md`](docs/DATA_SOURCES.md) | Criterios y candidatos de proveedores de datos |
+| [`docs/MODEL_CARD.md`](docs/MODEL_CARD.md) | Ficha del modelo: supuestos, fórmula, límites y abstención |
 
 ## Stack previsto
 
@@ -69,6 +71,7 @@ npm run build # build de producción del frontend
 | `GET /api/competitions` | Competiciones ordenadas por nombre |
 | `GET /api/matches?date=YYYY-MM-DD&competitionId=&status=` | Partidos del día local, filtrados y paginados |
 | `GET /api/matches/:id` | Detalle de un partido |
+| `GET /api/matches/:id/predictions` | Predicción prepartido o abstención con motivos |
 
 `date` se interpreta en `DISPLAY_TIMEZONE` (por defecto `America/Lima`), aunque
 los instantes se guardan en UTC.
@@ -81,8 +84,10 @@ visible. `npm run seed` es idempotente y puede ejecutarse varias veces.
 
 ## Estado de verificación
 
-- `npm test`: **29 pruebas en 6 suites**, todas en verde.
+- `npm test`: **47 pruebas en 9 suites**, todas en verde.
 - `npm run lint`: sin errores ni advertencias.
 - `npm run build`: build correcto.
 - Endpoints verificados en ejecución real: `/api/health`, `/api/competitions`,
-  `/api/matches` (filtros y paginación), `/api/matches/:id`, y errores 400/404.
+  `/api/matches` (filtros y paginación), `/api/matches/:id`,
+  `/api/matches/:id/predictions` y errores 400/404.
+- Modelo documentado en [`docs/MODEL_CARD.md`](docs/MODEL_CARD.md).

@@ -17,9 +17,9 @@ describe('ingesta sintética', () => {
 
     const result = await ingestProvider(db, syntheticProvider);
 
-    expect(result).toEqual({ competitions: 2, teams: 8, matches: 10 });
-    expect(db.prepare('SELECT COUNT(*) AS n FROM matches').get().n).toBe(10);
-    expect(db.prepare("SELECT COUNT(*) AS n FROM matches WHERE source = 'synthetic'").get().n).toBe(10);
+    expect(result).toEqual({ competitions: 2, teams: 8, matches: 58 });
+    expect(db.prepare('SELECT COUNT(*) AS n FROM matches').get().n).toBe(58);
+    expect(db.prepare("SELECT COUNT(*) AS n FROM matches WHERE source = 'synthetic'").get().n).toBe(58);
 
     db.close();
   });
@@ -32,8 +32,8 @@ describe('ingesta sintética', () => {
 
     const second = await ingestProvider(db, syntheticProvider);
 
-    expect(second.matches).toBe(10);
-    expect(db.prepare('SELECT COUNT(*) AS n FROM matches').get().n).toBe(10);
+    expect(second.matches).toBe(58);
+    expect(db.prepare('SELECT COUNT(*) AS n FROM matches').get().n).toBe(58);
     expect(db.prepare('SELECT COUNT(*) AS n FROM teams').get().n).toBe(8);
     expect(db.prepare('SELECT COUNT(*) AS n FROM competitions').get().n).toBe(2);
 
@@ -53,7 +53,7 @@ describe('ingesta sintética', () => {
 
     expect(statuses).toEqual([
       { status: 'cancelled', n: 1 },
-      { status: 'finished', n: 4 },
+      { status: 'finished', n: 52 },
       { status: 'live', n: 1 },
       { status: 'postponed', n: 1 },
       { status: 'scheduled', n: 3 },

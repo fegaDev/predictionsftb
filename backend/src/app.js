@@ -6,6 +6,7 @@ import { errorHandler, notFoundHandler } from './middleware/errors.js';
 import { competitionsRouter } from './modules/competitions/competitions.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
 import { matchesRouter } from './modules/matches/matches.routes.js';
+import { predictionsRouter } from './modules/predictions/predictions.routes.js';
 
 /**
  * Construye la aplicación Express con sus dependencias inyectadas.
@@ -16,6 +17,7 @@ export function createApp({
   version = APP_VERSION,
   corsOrigin = env.CORS_ORIGIN,
   timeZone = env.DISPLAY_TIMEZONE,
+  clock = () => new Date(),
 }) {
   const app = express();
 
@@ -25,6 +27,7 @@ export function createApp({
 
   app.use('/api', healthRouter({ db, version }));
   app.use('/api/competitions', competitionsRouter({ db }));
+  app.use('/api/matches', predictionsRouter({ db, clock }));
   app.use('/api/matches', matchesRouter({ db, timeZone }));
 
   app.use(notFoundHandler);

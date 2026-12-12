@@ -141,6 +141,45 @@ siguiente)` para comparar con `kickoff_at`, que se almacena en UTC.
 Devuelve `{ "data": <partido> }` con la misma forma, o `404 MATCH_NOT_FOUND`.
 Un `:id` no numérico o no positivo devuelve `400 INVALID_INPUT`.
 
+### `GET /api/matches/:id/predictions`
+
+Devuelve la predicción prepartido o la abstención con motivos.
+
+Con datos suficientes (`200`):
+
+```json
+{
+  "data": {
+    "available": true,
+    "model": { "id": "poisson-1x2", "version": "0.1.0" },
+    "generatedAt": "2026-12-12T17:00:00.000Z",
+    "dataCutoffAt": "2026-12-12T17:00:00.000Z",
+    "inputs": { "competitionMatches": 26, "homeTeamMatches": 13, "awayTeamMatches": 13, "homeGoalsMean": 1.42, "awayGoalsMean": 1.07 },
+    "expectedGoals": { "home": 1.31, "away": 1.02 },
+    "markets": {
+      "matchResult": { "home": 0.44, "draw": 0.26, "away": 0.3 },
+      "doubleChance": { "homeOrDraw": 0.7, "homeOrAway": 0.74, "drawOrAway": 0.56 },
+      "overUnder25": { "over": 0.48, "under": 0.52 },
+      "bothTeamsScore": { "yes": 0.53, "no": 0.47 }
+    },
+    "baseline": { "matchResult": { "home": 0.42, "draw": 0.27, "away": 0.31 }, "sampleSize": 26 },
+    "topScores": [{ "home": 1, "away": 1, "probability": 0.12 }],
+    "distribution": { "maxGoals": 10, "truncationMass": 0.0000001 },
+    "warnings": []
+  }
+}
+```
+
+Sin datos suficientes devuelve `200` con:
+
+```json
+{ "data": { "available": false, "reasons": [{ "code": "INSUFFICIENT_COMPETITION_HISTORY", "message": "..." }] } }
+```
+
+Reglas: solo partidos `scheduled`, solo datos anteriores a `dataCutoffAt`, matriz
+normalizada y mercados derivados de la misma distribución. Detalle en
+[`MODEL_CARD.md`](MODEL_CARD.md).
+
 ### Errores
 
 Formato único: `{ "error": { "code": "...", "message": "..." } }`.

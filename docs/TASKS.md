@@ -43,12 +43,16 @@ Detalle técnico en [`ARCHITECTURE.md`](ARCHITECTURE.md); reglas de trabajo en
 
 ## Fase 3 — Motor base y Poisson
 
-- [ ] Línea base (frecuencias / Elo) con métrica de referencia.
-- [ ] Poisson local/visitante con parámetros previos al partido.
-- [ ] Distribución de marcadores normalizada y mercados derivados (1X2, doble
+- [x] Línea base (frecuencias) con métrica de referencia.
+- [x] Poisson local/visitante con parámetros previos al partido.
+- [x] Distribución de marcadores normalizada y mercados derivados (1X2, doble
       oportunidad, over/under 2.5, ambos marcan).
-- [ ] Pruebas de invariantes (suma de probabilidades, masa total, abstención).
-- [ ] `docs/MODEL_CARD.md`.
+- [x] Pruebas de invariantes (suma de probabilidades, masa total, abstención,
+      ausencia de datos futuros).
+- [x] `GET /api/matches/:id/predictions` y panel de predicción en el detalle.
+- [x] `docs/MODEL_CARD.md`.
+- [ ] Calibración y evaluación cronológica (Fase 4).
+- [ ] Commit de la fase 3. *Pendiente de autorización explícita.*
 
 ## Fase 4 — Evaluación cronológica
 

@@ -83,7 +83,7 @@ describe('GET /api/matches', () => {
 
     expect(res.status).toBe(200);
     expect(res.body.data).toHaveLength(3);
-    expect(res.body.meta).toMatchObject({ limit: 3, offset: 0, total: 10 });
+    expect(res.body.meta).toMatchObject({ limit: 3, offset: 0, total: 58 });
   });
 
   it('rechaza parámetros inválidos con 400', async () => {
