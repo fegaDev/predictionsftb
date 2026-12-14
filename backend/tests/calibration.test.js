@@ -1,8 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { applyExponent, buildScoreMatrix, deriveMarkets } from '../src/modules/predictions/poisson.js';
+import {
+  applyExponent,
+  applyOutcomeWeights,
+  buildScoreMatrix,
+  deriveMarkets,
+} from '../src/modules/predictions/poisson.js';
 import {
   evaluateCalibration,
+  evaluateOutcomeWeights,
   fitExponent,
+  fitOutcomeWeights,
+  pairedBrierTest,
 } from '../src/modules/predictions/calibration.service.js';
 
 function sum(matrix) {
@@ -93,5 +101,90 @@ describe('ajuste del exponente', () => {
       expect(metric.brier).toBeGreaterThanOrEqual(0);
       expect(metric.logLoss).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('calibración por selección (pesos por resultado)', () => {
+  it('con pesos unitarios no altera la matriz', () => {
+    const { matrix } = buildScoreMatrix(1.5, 1.1);
+    const weighted = applyOutcomeWeights(matrix, { home: 1, draw: 1, away: 1 });
+
+    for (let i = 0; i < matrix.length; i += 1) {
+      for (let j = 0; j < matrix[i].length; j += 1) {
+        expect(weighted[i][j]).toBeCloseTo(matrix[i][j], 12);
+      }
+    }
+    expect(sum(weighted)).toBeCloseTo(1, 12);
+  });
+
+  it('subir el peso del empate aumenta su probabilidad', () => {
+    const { matrix } = buildScoreMatrix(1.4, 1.0);
+    const before = deriveMarkets(matrix).matchResult.draw;
+    const after = deriveMarkets(applyOutcomeWeights(matrix, { home: 1, draw: 1.5, away: 1 }))
+      .matchResult.draw;
+
+    expect(after).toBeGreaterThan(before);
+  });
+
+  it('mantiene los mercados derivados coherentes', () => {
+    const { matrix } = buildScoreMatrix(1.6, 1.1);
+    const markets = deriveMarkets(applyOutcomeWeights(matrix, { home: 1, draw: 1.2, away: 0.8 }));
+
+    expect(markets.matchResult.home + markets.matchResult.draw + markets.matchResult.away).toBeCloseTo(1, 12);
+    expect(markets.overUnder25.over + markets.overUnder25.under).toBeCloseTo(1, 12);
+    expect(markets.bothTeamsScore.yes + markets.bothTeamsScore.no).toBeCloseTo(1, 12);
+  });
+
+  it('rechaza pesos no positivos', () => {
+    const { matrix } = buildScoreMatrix(1.2, 1.2);
+    expect(() => applyOutcomeWeights(matrix, { home: 1, draw: 0, away: 1 })).toThrow(/positivo/);
+    expect(() => applyOutcomeWeights(matrix, { home: 1, draw: 1 })).toThrow(/positivo/);
+  });
+
+  it('sube el peso del visitante cuando el modelo lo infravalora', () => {
+    const { matrix } = buildScoreMatrix(2.4, 0.5);
+    // La matriz favorece al local, pero en la mitad de los partidos gana el visitante.
+    const samples = Array.from({ length: 60 }, (_, index) => ({
+      matrix,
+      homeGoals: index % 2 === 0 ? 3 : 0,
+      awayGoals: index % 2 === 0 ? 0 : 2,
+    }));
+
+    const base = evaluateOutcomeWeights(samples, { home: 1, draw: 1, away: 1 }).match_result;
+    const { weights, logLoss } = fitOutcomeWeights(samples);
+
+    expect(weights.home).toBeCloseTo(1, 6);
+    expect(weights.away).toBeGreaterThan(1);
+    expect(logLoss).toBeLessThan(base.logLoss);
+    expect(evaluateOutcomeWeights(samples, weights).match_result.brier).toBeLessThan(base.brier);
+  });
+
+  it('falla sin muestras o con rango inválido', () => {
+    expect(() => fitOutcomeWeights([])).toThrow(/muestras/);
+    expect(() => fitOutcomeWeights(overconfidentSamples(5), { min: 2, max: 1 })).toThrow(/[Rr]ango/);
+  });
+});
+
+describe('test pareado de Brier', () => {
+  it('da diferencia cero con la misma transformación', () => {
+    const samples = overconfidentSamples(20);
+    const result = pairedBrierTest(samples, (m) => m, (m) => m);
+
+    expect(result.n).toBe(20);
+    expect(result.meanDiff).toBe(0);
+    expect(result.se).toBe(0);
+    expect(result.t).toBeNull();
+  });
+
+  it('detecta una mejora grande como señal clara', () => {
+    const samples = overconfidentSamples(40);
+    const result = pairedBrierTest(
+      samples,
+      (m) => m,
+      (m) => applyOutcomeWeights(m, { home: 0.6, draw: 1, away: 2.5 }),
+    );
+
+    expect(result.meanDiff).toBeLessThan(0);
+    expect(Math.abs(result.t)).toBeGreaterThan(2);
   });
 });

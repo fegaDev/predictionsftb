@@ -81,6 +81,38 @@ export function applyExponent(matrix, exponent) {
   return powered.map((row) => row.map((value) => value / mass));
 }
 
+/**
+ * Calibración por selección/resultado: multiplica cada celda de la matriz por
+ * el peso de su resultado (victoria local, empate o victoria visitante) y
+ * renormaliza. Es equivalente a recalibrar las tres probabilidades de 1X2 con
+ * pesos y renormalizar, pero al aplicarse sobre toda la matriz los demás
+ * mercados derivados siguen siendo coherentes con 1X2.
+ */
+export function applyOutcomeWeights(matrix, weights) {
+  for (const key of ['home', 'draw', 'away']) {
+    const value = weights?.[key];
+    if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
+      throw new Error('Cada peso de resultado debe ser un número positivo');
+    }
+  }
+
+  let mass = 0;
+  const weighted = matrix.map((row, homeGoals) =>
+    row.map((probability, awayGoals) => {
+      const key = homeGoals > awayGoals ? 'home' : homeGoals === awayGoals ? 'draw' : 'away';
+      const value = probability * weights[key];
+      mass += value;
+      return value;
+    }),
+  );
+
+  if (!(mass > 0) || !Number.isFinite(mass)) {
+    throw new Error('La matriz ponderada no tiene masa de probabilidad válida');
+  }
+
+  return weighted.map((row) => row.map((value) => value / mass));
+}
+
 /** Deriva los mercados del MVP a partir de la matriz de marcadores. */export function deriveMarkets(matrix) {
   let home = 0;
   let draw = 0;

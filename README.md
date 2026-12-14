@@ -54,7 +54,10 @@ Comandos internos de evaluación (no expuestos en la API pública):
 npm run backtest  # congela predicciones walk-forward de partidos finalizados
 npm run freeze    # congela predicciones de los próximos partidos
 npm run evaluate  # compara con resultados y calcula Brier/log loss
-npm run calibrate # ajusta el exponente de calibración y lo prueba fuera de muestra
+npm run calibrate # prueba calibración (exponente o pesos) fuera de muestra
+# p. ej. npm run calibrate -w backend -- --method=selection
+#        --train-from=2024-07-01 --train-to=2025-07-01
+#        --test-from=2025-07-01 --test-to=2027-07-01
 ```
 
 ### Datos reales con football-data.org (recomendado)

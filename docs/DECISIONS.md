@@ -343,6 +343,22 @@ alternativas descartadas. No duplicar contenido de `AGENTS.md`.
 - **Alternativa considerada:** calibrar 1X2 por separado de los demás mercados;
   descartada porque rompe la coherencia entre mercados derivados.
 
+### D-040 · Calibración por selección: implementada y descartada con test pareado
+- **Decisión:** añadir `applyOutcomeWeights` (pesos por resultado sobre la matriz,
+  renormalizados) y el modo `--method=selection` de `npm run calibrate`, pero no
+  activarlos: `MODEL` sigue sin pesos y en `0.1.0`.
+- **Motivo:** es el equivalente coherente de calibrar local/empate/visitante por
+  separado; multiplicar 1X2 directamente por pesos dejaría de sumar 1 y rompería
+  doble oportunidad.
+- **Resultado fuera de muestra:** mejora en los tres cortes (ΔBrier −0.0011 y
+  −0.0053), pero con pesos inestables entre temporadas (empate 1.03 frente a
+  1.23). El test pareado da t = −0.59 (n=511) y t = −1.10 (n=142): compatible
+  con ruido.
+- **Consecuencia:** `pairedBrierTest` queda en el comando para que cualquier
+  mejora futura se mida con su incertidumbre y no solo con la media.
+- **Siguiente hipótesis:** el sesgo de empates apunta a la independencia de los
+  goles; el candidato con fundamento es Dixon-Coles, no más calibración post-hoc.
+
 ---
 
 ## Pendiente de decidir

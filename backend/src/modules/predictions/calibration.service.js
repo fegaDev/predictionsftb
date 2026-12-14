@@ -1,4 +1,6 @@
-import { applyExponent, deriveMarkets } from './poisson.js';
+import { applyExponent, applyOutcomeWeights, deriveMarkets } from './poisson.js';
+
+export const IDENTITY_WEIGHTS = Object.freeze({ home: 1, draw: 1, away: 1 });
 
 /**
  * Ajuste y evaluación del exponente de calibración.
@@ -74,7 +76,7 @@ function finalize(bucket, { binary }) {
   };
 }
 
-function evaluateSamples(samples, exponent) {
+function evaluateWithTransform(samples, transform) {
   const buckets = {
     match_result: emptyBucket(),
     double_chance: emptyBucket(),
@@ -83,7 +85,7 @@ function evaluateSamples(samples, exponent) {
   };
 
   for (const sample of samples) {
-    const markets = deriveMarkets(applyExponent(sample.matrix, exponent));
+    const markets = deriveMarkets(transform(sample.matrix));
     const result = outcomeOf(sample.homeGoals, sample.awayGoals);
     const totalGoals = sample.homeGoals + sample.awayGoals;
 
@@ -126,7 +128,7 @@ export function fitExponent(samples, { min = 0.5, max = 1.5, step = 0.01 } = {})
 
   for (let exponent = min; exponent <= max + 1e-9; exponent += step) {
     const rounded = Number(exponent.toFixed(4));
-    const { match_result: metrics } = evaluateSamples(samples, rounded);
+    const { match_result: metrics } = evaluateCalibration(samples, rounded);
     if (metrics.logLoss < best.logLoss) {
       best = { exponent: rounded, logLoss: metrics.logLoss };
     }
@@ -136,5 +138,112 @@ export function fitExponent(samples, { min = 0.5, max = 1.5, step = 0.01 } = {})
 }
 
 export function evaluateCalibration(samples, exponent) {
-  return evaluateSamples(samples, exponent);
+  return evaluateWithTransform(samples, (matrix) => applyExponent(matrix, exponent));
+}
+
+export function evaluateOutcomeWeights(samples, weights) {
+  return evaluateWithTransform(samples, (matrix) => applyOutcomeWeights(matrix, weights));
+}
+
+function logLossForWeights(samples, weights) {
+  return evaluateOutcomeWeights(samples, weights).match_result.logLoss;
+}
+
+/** Brier multiclase de 1X2 de un solo partido tras aplicar una transformación. */
+function matchBrier(sample, transform) {
+  const { matchResult } = deriveMarkets(transform(sample.matrix));
+  const outcome = outcomeOf(sample.homeGoals, sample.awayGoals);
+  let total = 0;
+  for (const [selection, probability] of Object.entries(matchResult)) {
+    total += (probability - (selection === outcome ? 1 : 0)) ** 2;
+  }
+  return total;
+}
+
+/**
+ * Diferencia de Brier pareada por partido (B - A). Devuelve media, desviación,
+ * error estándar y estadístico t aproximado. Sirve para no interpretar una
+ * mejora diminuta como real: si |t| es pequeño, es compatible con ruido.
+ */
+export function pairedBrierTest(samples, transformA, transformB) {
+  if (samples.length < 2) {
+    return { n: samples.length, meanDiff: null, se: null, t: null };
+  }
+
+  const diffs = samples.map(
+    (sample) => matchBrier(sample, transformB) - matchBrier(sample, transformA),
+  );
+  const n = diffs.length;
+  const mean = diffs.reduce((total, value) => total + value, 0) / n;
+  const variance = diffs.reduce((total, value) => total + (value - mean) ** 2, 0) / (n - 1);
+  const se = Math.sqrt(variance / n);
+
+  return { n, meanDiff: mean, se, t: se === 0 ? null : mean / se };
+}
+
+/**
+ * Ajusta por selección (local/empate/visitante) tres pesos positivos al estilo
+ * de Platt multinomial: se minimiza el log loss de 1X2 en entrenamiento. Como
+ * los pesos solo importan salvo escala, la victoria local se fija en 1 y se
+ * optimizan los otros dos por coordenadas con búsqueda de sección áurea.
+ * No usa datos de prueba.
+ */
+export function fitOutcomeWeights(samples, { min = 0.5, max = 2, passes = 4 } = {}) {
+  if (samples.length === 0) {
+    throw new Error('No hay muestras de entrenamiento para calibrar');
+  }
+  if (!(min > 0) || !(max > min)) {
+    throw new Error('Rango de pesos inválido');
+  }
+
+  const lower = Math.log(min);
+  const upper = Math.log(max);
+  const ratio = (Math.sqrt(5) - 1) / 2;
+
+  let logs = { home: 0, draw: 0, away: 0 };
+  const weightsOf = (values) => ({
+    home: Math.exp(values.home),
+    draw: Math.exp(values.draw),
+    away: Math.exp(values.away),
+  });
+
+  for (let pass = 0; pass < passes; pass += 1) {
+    let improved = false;
+    for (const key of ['draw', 'away']) {
+      let a = lower;
+      let b = upper;
+      let c = b - ratio * (b - a);
+      let d = a + ratio * (b - a);
+      const lossAt = (x) => logLossForWeights(samples, weightsOf({ ...logs, [key]: x }));
+      let fc = lossAt(c);
+      let fd = lossAt(d);
+
+      for (let iteration = 0; iteration < 45; iteration += 1) {
+        if (fc < fd) {
+          b = d;
+          d = c;
+          fd = fc;
+          c = b - ratio * (b - a);
+          fc = lossAt(c);
+        } else {
+          a = c;
+          c = d;
+          fc = fd;
+          d = a + ratio * (b - a);
+          fd = lossAt(d);
+        }
+      }
+
+      const best = (a + b) / 2;
+      if (Math.abs(best - logs[key]) > 1e-6) improved = true;
+      logs = { ...logs, [key]: best };
+    }
+    if (!improved) break;
+  }
+
+  const weights = weightsOf(logs);
+  return {
+    weights,
+    logLoss: logLossForWeights(samples, weights),
+  };
 }

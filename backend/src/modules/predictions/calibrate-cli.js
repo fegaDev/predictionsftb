@@ -1,6 +1,13 @@
 import { closeDatabase, getDatabase } from '../../database/index.js';
 import { findMatchById } from '../matches/matches.repository.js';
-import { evaluateCalibration, fitExponent } from './calibration.service.js';
+import {
+  evaluateCalibration,
+  evaluateOutcomeWeights,
+  fitExponent,
+  fitOutcomeWeights,
+  pairedBrierTest,
+} from './calibration.service.js';
+import { applyExponent, applyOutcomeWeights } from './poisson.js';
 import { MODEL } from './model.config.js';
 import { getMatchPredictions } from './predictions.service.js';
 
@@ -10,15 +17,19 @@ import { getMatchPredictions } from './predictions.service.js';
  *
  * Uso:
  *   node src/modules/predictions/calibrate-cli.js \
+ *     --method=selection \
  *     --train-from 2024-07-01 --train-to 2025-07-01 \
  *     --test-from 2025-07-01 --test-to 2027-07-01
  *
- * La ventana de prueba debe empezar después del final del entrenamiento: el
- * comando aborta si se solapan, para no filtrar datos futuros.
+ * `--method=exponent` (por defecto) prueba un único exponente sobre la matriz;
+ * `--method=selection` ajusta pesos por resultado (local/empate/visitante).
+ * La ventana de prueba debe empezar cuando termina el entrenamiento o después:
+ * el comando aborta si se solapan, para no filtrar datos futuros.
  */
 
 function parseArgs(argv) {
   const args = {
+    method: 'exponent',
     'train-from': '2024-07-01',
     'train-to': '2025-07-01',
     'test-from': '2025-07-01',
@@ -130,24 +141,65 @@ console.log(`Prueba:        ${test.length} partidos (${args['test-from']} → ${
 console.log(`Exponente actual del modelo: ${MODEL.calibrationExponent}`);
 console.log('');
 
-const fitted = fitExponent(train);
-console.log(`Exponente ajustado (solo entrenamiento): ${fitted.exponent}`);
-console.log(`Log loss 1X2 en entrenamiento: ${format(fitted.logLoss)}`);
+let evaluate;
+let label;
+let transform;
+
+if (!['exponent', 'selection'].includes(args.method)) {
+  console.error(`Método desconocido: "${args.method}". Usa exponent o selection.`);
+  closeDatabase();
+  process.exit(1);
+}
+
+if (args.method === 'selection') {
+  const fitted = fitOutcomeWeights(train);
+  const weights = fitted.weights;
+  console.log(
+    `Pesos ajustados (solo entrenamiento): local=${weights.home.toFixed(3)} ` +
+      `empate=${weights.draw.toFixed(3)} visitante=${weights.away.toFixed(3)}`,
+  );
+  console.log(`Log loss 1X2 en entrenamiento: ${format(fitted.logLoss)}`);
+  evaluate = (samples) => evaluateOutcomeWeights(samples, weights);
+  label =
+    `calibrado (local=${weights.home.toFixed(2)} empate=${weights.draw.toFixed(2)} ` +
+    `visitante=${weights.away.toFixed(2)})`;
+  transform = (matrix) => applyOutcomeWeights(matrix, weights);
+} else {
+  const fitted = fitExponent(train);
+  console.log(`Exponente ajustado (solo entrenamiento): ${fitted.exponent}`);
+  console.log(`Log loss 1X2 en entrenamiento: ${format(fitted.logLoss)}`);
+  evaluate = (samples) => evaluateCalibration(samples, fitted.exponent);
+  label = `calibrado (${fitted.exponent})`;
+  transform = (matrix) => applyExponent(matrix, fitted.exponent);
+}
 console.log('');
 
 console.log('ENTRENAMIENTO (dentro de muestra, orientativo):');
-printMetrics('sin calibrar (1.00)', evaluateCalibration(train, 1));
-printMetrics(`calibrado (${fitted.exponent})`, evaluateCalibration(train, fitted.exponent));
+printMetrics('sin calibrar', evaluateCalibration(train, 1));
+printMetrics(label, evaluate(train));
 console.log('');
 
 console.log('PRUEBA (fuera de muestra, es lo que cuenta):');
-printMetrics('sin calibrar (1.00)', evaluateCalibration(test, 1));
-printMetrics(`calibrado (${fitted.exponent})`, evaluateCalibration(test, fitted.exponent));
+printMetrics('sin calibrar', evaluateCalibration(test, 1));
+printMetrics(label, evaluate(test));
+
+const paired = pairedBrierTest(test, (matrix) => matrix, transform);
+if (paired.meanDiff !== null) {
+  console.log('');
+  console.log(
+    `Diferencia de Brier 1X2 pareada por partido (calibrado - sin calibrar): ` +
+      `${paired.meanDiff.toFixed(5)} ± ${paired.se.toFixed(5)} (ee), t=${paired.t.toFixed(2)}, n=${paired.n}`,
+  );
+  console.log(
+    '|t| < 2 es compatible con ruido: no se debe adoptar el ajuste solo por una mejora pequena.',
+  );
+}
 console.log('');
 
 console.log(
-  'Para aplicar el ajuste, fija MODEL.calibrationExponent en model.config.js, sube la',
+  'Si la mejora fuera de muestra es consistente, fija el ajuste en model.config.js,',
 );
-console.log('version del modelo y repite backtest y evaluate. Documenta el resultado en MODEL_CARD.');
+console.log('sube la version del modelo y repite backtest y evaluate. Si no, documenta el');
+console.log('resultado negativo en MODEL_CARD y deja el modelo sin calibrar.');
 
 closeDatabase();

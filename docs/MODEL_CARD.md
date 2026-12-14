@@ -259,15 +259,18 @@ Calibración 1X2 (probabilidad media frente a frecuencia observada):
 - Todo esto corresponde a una única competición; no se generaliza a otras ligas
   ni mercados sin repetir el ejercicio.
 
-## 10.3 Intento de calibración post-hoc (2026-12-14) — resultado negativo
+## 10.3 Intentos de calibración post-hoc (2026-12-14) — resultados negativos
 
-Motivado por la calibración en S de la sección 10.2, se probó un ajuste de un
-solo parámetro: elevar cada probabilidad de la matriz de marcadores a un
-exponente `γ` y renormalizar. Con `γ < 1` la distribución se aplana; al actuar
-sobre la matriz completa, todos los mercados derivados siguen siendo coherentes.
+Motivado por la calibración en S de la sección 10.2, se probaron dos ajustes
+post-hoc. En ambos, el ajuste se realiza minimizando el log loss de 1X2 **solo
+con la temporada de entrenamiento** (`npm run calibrate`) y se evalúa en
+temporadas posteriores.
 
-`γ` se ajusta minimizando el log loss de 1X2 **solo en la temporada de
-entrenamiento** (`npm run calibrate`) y se evalúa en temporadas posteriores:
+### 10.3.1 Un exponente sobre la matriz
+
+Se eleva cada probabilidad de la matriz de marcadores a un exponente `γ` y se
+renormaliza. Con `γ < 1` la distribución se aplana; al actuar sobre la matriz
+completa, los mercados derivados siguen siendo coherentes.
 
 | Entrenamiento | Prueba | γ ajustado | Brier 1X2 (sin → con) | Log loss 1X2 (sin → con) |
 | --- | --- | --- | --- | --- |
@@ -276,22 +279,46 @@ entrenamiento** (`npm run calibrate`) y se evalúa en temporadas posteriores:
 | 2025/26 | 2026/27 | 1.05 | 0.6358 → 0.6353 | 1.8382 → 1.8368 |
 
 Mercados derivados en la primera partición (511 partidos de prueba): over/under
-0.5049 → 0.5022 y ambos marcan 0.5041 → 0.5011 a favor de calibrar; doble
-oportunidad 0.2104 → 0.2107 en contra. Son cambios de ~0.003 en Brier.
+0.5049 → 0.5022 y ambos marcan 0.5041 → 0.5011 a favor; doble oportunidad
+0.2104 → 0.2107 en contra (~0.003 de Brier).
 
 **Decisión:** no se adopta. El parámetro cambia de forma marcada entre
-temporadas (0.88 frente a 1.05), el 1X2 empeora fuera de muestra en dos de tres
-cortes y las mejoras en otros mercados son demasiado pequeñas e inconsistentes
-para justificar una versión nueva del modelo. La calibración en S observada en
-agregado parece deberse a la mezcla de selecciones y temporadas más que a un
-sesgo estable corregible con un parámetro global.
+temporadas (0.88 frente a 1.05) y el 1X2 empeora fuera de muestra en dos de tres
+cortes.
 
-El código del ajuste (`applyExponent`, `calibration.service.js` y el comando
-`calibrate`) se conserva con `MODEL.calibrationExponent = 1`, es decir,
-desactivado. Queda disponible para repetir el experimento cuando haya más ligas
-o temporadas. **Siguiente hipótesis, si se quiere insistir:** calibrar por
-separado favorito/empate/visitante (más parámetros) o revisar el modelo de
-goles antes que añadir capas de calibración.
+### 10.3.2 Pesos por selección (local / empate / visitante)
+
+Equivalente coherente de calibrar cada selección de 1X2 por separado: cada celda
+de la matriz se multiplica por el peso de su resultado y se renormaliza, de modo
+que 1X2, doble oportunidad, over/under y ambos marcan siguen siendo coherentes.
+Los tres pesos se ajustan con `npm run calibrate -- --method=selection`.
+
+| Entrenamiento | Prueba | Pesos (local, empate, visitante) | Brier 1X2 (sin → con) | Log loss 1X2 (sin → con) |
+| --- | --- | --- | --- | --- |
+| 2024/25 | 2025/26 + 2026/27 | 1.000, 1.025, 0.871 | 0.6311 → 0.6300 | 1.8302 → 1.8275 |
+| 2024/25 | 2025/26 | 1.000, 1.025, 0.871 | 0.6293 → 0.6288 | 1.8271 → 1.8263 |
+| 2025/26 | 2026/27 | 1.000, 1.228, 1.007 | 0.6358 → 0.6306 | 1.8382 → 1.8259 |
+
+La dirección es consistente (mejora en los tres cortes), pero la magnitud es
+diminuta y los pesos **no son estables** entre temporadas (el peso del empate
+pasa de 1.03 a 1.23). Test pareado de Brier por partido en las ventanas de
+prueba: −0.0011 ± 0.0018 (t = −0.59, n = 511) y −0.0053 ± 0.0048 (t = −1.10,
+n = 142). Ambos son compatibles con ruido: no se puede afirmar mejora real.
+
+**Decisión:** no se adopta. Añadir tres parámetros ajustados con una sola liga
+y ~340 partidos de entrenamiento no se justifica con esta evidencia.
+
+### 10.3.3 Conclusión
+
+La calibración en S observada en agregado no se corrige de forma fiable con
+ajustes post-hoc globales ni por selección. El código de ambos métodos
+(`applyExponent`, `applyOutcomeWeights`, `calibration.service.js`, comando
+`calibrate` y test pareado) se conserva con `MODEL.calibrationExponent = 1` y
+sin pesos activos: el modelo sigue en `0.1.0` y las predicciones congeladas son
+válidas. El sesgo de empates apunta a la independencia de los goles como causa
+estructural: si se quiere seguir, el candidato con fundamento es Dixon-Coles
+(con validación fuera de muestra) o añadir ligas antes que más capas de
+calibración.
 
 ## 11. Condiciones de uso
 
