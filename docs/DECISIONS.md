@@ -326,6 +326,23 @@ alternativas descartadas. No duplicar contenido de `AGENTS.md`.
 - **Consecuencia:** la comparación sigue limitada a una liga y a mercados
   derivados del mismo modelo de goles.
 
+### D-039 · Calibración por exponente de la matriz: implementada y desactivada
+- **Decisión:** añadir `applyExponent` (matriz de marcadores elevada a `γ` y
+  renormalizada) y el comando `npm run calibrate`, pero mantener
+  `MODEL.calibrationExponent = 1` y la versión `0.1.0`.
+- **Motivo:** un exponente menor que 1 aplana la distribución y actúa sobre la
+  matriz completa, de modo que los cuatro mercados siguen siendo coherentes.
+  Se ajusta solo con la temporada de entrenamiento y se valida en las
+  posteriores.
+- **Resultado fuera de muestra:** γ = 0.88 (2024/25) y γ = 1.05 (2025/26); el
+  1X2 empeora en dos de tres cortes y las mejoras en over/under y ambos marcan
+  son de ~0.003 de Brier. No compensa una versión nueva del modelo.
+- **Consecuencia:** no se congela una versión calibrada ni se rehace el backtest;
+  las predicciones existentes siguen siendo válidas. El comando permite repetir
+  el experimento con más datos.
+- **Alternativa considerada:** calibrar 1X2 por separado de los demás mercados;
+  descartada porque rompe la coherencia entre mercados derivados.
+
 ---
 
 ## Pendiente de decidir

@@ -1,7 +1,12 @@
 import { frequencyBaseline } from './baseline.js';
 import { MODEL } from './model.config.js';
 import { estimateParameters, predictLambdas } from './parameters.js';
-import { buildScoreMatrix, deriveMarkets, topScores } from './poisson.js';
+import {
+  applyExponent,
+  buildScoreMatrix,
+  deriveMarkets,
+  topScores,
+} from './poisson.js';
 
 function loadCompetitionHistory(db, { competitionId, cutoffIso }) {
   return db
@@ -36,7 +41,11 @@ function countTeamMatches(history, teamId) {
  *    no se filtra información futura;
  *  - si no hay histórico suficiente, se abstiene y explica por qué.
  */
-export function getMatchPredictions(db, match, { now = new Date(), requireScheduled = true } = {}) {
+export function getMatchPredictions(
+  db,
+  match,
+  { now = new Date(), requireScheduled = true, includeMatrix = false } = {},
+) {
   const generatedAt = now.toISOString();
   const dataCutoffAt = generatedAt;
 
@@ -113,7 +122,11 @@ export function getMatchPredictions(db, match, { now = new Date(), requireSchedu
     maxGoals: MODEL.maxGoals,
   });
 
-  const markets = deriveMarkets(distribution.matrix);
+  // La calibración actúa sobre la matriz completa para que los mercados
+  // derivados sigan siendo coherentes. Con exponente 1 no cambia nada.
+  const scoreMatrix = applyExponent(distribution.matrix, MODEL.calibrationExponent);
+
+  const markets = deriveMarkets(scoreMatrix);
   const baseline = frequencyBaseline(history);
 
   const warnings = [];
@@ -146,11 +159,15 @@ export function getMatchPredictions(db, match, { now = new Date(), requireSchedu
     },
     markets,
     baseline,
-    topScores: topScores(distribution.matrix, 5),
+    topScores: topScores(scoreMatrix, 5),
     distribution: {
       maxGoals: distribution.maxGoals,
       truncationMass: distribution.truncationMass,
+      calibrationExponent: MODEL.calibrationExponent,
     },
+    // Solo para validación interna (CLI de calibración); no se expone en la API.
+    // Es la matriz base sin calibrar, para poder ajustar el exponente.
+    ...(includeMatrix ? { rawScoreMatrix: distribution.matrix } : {}),
     warnings,
   };
 }

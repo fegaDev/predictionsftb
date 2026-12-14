@@ -46,7 +46,10 @@ Detalle técnico en [`ARCHITECTURE.md`](ARCHITECTURE.md); reglas de trabajo en
 - [x] Ingesta real de tres temporadas de Premier League (2024/25, 2025/26,
       2026/27: 1 140 partidos, 909 finalizados) en base separada
       `sports-real.db`, backtest walk-forward (851 evaluables) y corrección del
-      prefijo `/v4`. Pendiente: más ligas y ajuste de calibración.
+      prefijo `/v4`.
+- [x] Ajuste de calibración probado fuera de muestra (resultado negativo, no se
+      adopta; comando `npm run calibrate` disponible). Próximo candidato:
+      calibración por selección o revisar el modelo de goles con más ligas.
 - [x] Commit de la fase 2.
 
 ## Fase 3 — Motor base y Poisson

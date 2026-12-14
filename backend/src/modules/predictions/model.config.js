@@ -19,4 +19,10 @@ export const MODEL = {
   maxLambda: 5,
   /** Masa de probabilidad truncada a partir de la cual se emite un aviso. */
   truncationWarnThreshold: 0.01,
+  /**
+   * Exponente de calibración sobre la matriz de marcadores (ver
+   * `applyExponent` en poisson.js). 1 = sin calibrar. Se ajusta fuera de
+   * muestra con `npm run calibrate` y se documenta en docs/MODEL_CARD.md.
+   */
+  calibrationExponent: 1,
 };

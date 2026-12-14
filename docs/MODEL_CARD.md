@@ -253,15 +253,45 @@ Calibración 1X2 (probabilidad media frente a frecuencia observada):
   cambios de plantilla, el inicio de temporada o la menor muestra de 2026/27.
 - La calibración muestra un patrón en **S**: el modelo infravalora las
   probabilidades bajas (0.16 predicho frente a 0.20 observado) y sobrevalora las
-  altas (0.75 frente a 0.71). Un ajuste de calibración (temperatura o
-  encogimiento) es la siguiente mejora candidata, siempre validado fuera de
-  muestra.
+  altas (0.75 frente a 0.71). Se probó un ajuste y no generalizó (sección 10.3).
 - La cobertura del 93.6 % se explica por las 58 abstenciones al inicio de cada
   temporada, no por fallos de evaluación.
 - Todo esto corresponde a una única competición; no se generaliza a otras ligas
   ni mercados sin repetir el ejercicio.
 
-## 11. Condiciones de uso
+## 10.3 Intento de calibración post-hoc (2026-12-14) — resultado negativo
+
+Motivado por la calibración en S de la sección 10.2, se probó un ajuste de un
+solo parámetro: elevar cada probabilidad de la matriz de marcadores a un
+exponente `γ` y renormalizar. Con `γ < 1` la distribución se aplana; al actuar
+sobre la matriz completa, todos los mercados derivados siguen siendo coherentes.
+
+`γ` se ajusta minimizando el log loss de 1X2 **solo en la temporada de
+entrenamiento** (`npm run calibrate`) y se evalúa en temporadas posteriores:
+
+| Entrenamiento | Prueba | γ ajustado | Brier 1X2 (sin → con) | Log loss 1X2 (sin → con) |
+| --- | --- | --- | --- | --- |
+| 2024/25 | 2025/26 + 2026/27 | 0.88 | 0.6311 → 0.6321 | 1.8302 → 1.8329 |
+| 2024/25 | 2025/26 | 0.88 | 0.6293 → 0.6300 | 1.8271 → 1.8289 |
+| 2025/26 | 2026/27 | 1.05 | 0.6358 → 0.6353 | 1.8382 → 1.8368 |
+
+Mercados derivados en la primera partición (511 partidos de prueba): over/under
+0.5049 → 0.5022 y ambos marcan 0.5041 → 0.5011 a favor de calibrar; doble
+oportunidad 0.2104 → 0.2107 en contra. Son cambios de ~0.003 en Brier.
+
+**Decisión:** no se adopta. El parámetro cambia de forma marcada entre
+temporadas (0.88 frente a 1.05), el 1X2 empeora fuera de muestra en dos de tres
+cortes y las mejoras en otros mercados son demasiado pequeñas e inconsistentes
+para justificar una versión nueva del modelo. La calibración en S observada en
+agregado parece deberse a la mezcla de selecciones y temporadas más que a un
+sesgo estable corregible con un parámetro global.
+
+El código del ajuste (`applyExponent`, `calibration.service.js` y el comando
+`calibrate`) se conserva con `MODEL.calibrationExponent = 1`, es decir,
+desactivado. Queda disponible para repetir el experimento cuando haya más ligas
+o temporadas. **Siguiente hipótesis, si se quiere insistir:** calibrar por
+separado favorito/empate/visitante (más parámetros) o revisar el modelo de
+goles antes que añadir capas de calibración.
 
 ## 11. Condiciones de uso
 

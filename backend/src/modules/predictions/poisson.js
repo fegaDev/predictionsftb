@@ -52,8 +52,36 @@ export function buildScoreMatrix(lambdaHome, lambdaAway, { maxGoals = 10 } = {})
   };
 }
 
-/** Deriva los mercados del MVP a partir de la matriz de marcadores. */
-export function deriveMarkets(matrix) {
+/**
+ * Calibración post-hoc sobre la matriz de marcadores: eleva cada probabilidad a
+ * `exponent` y renormaliza. Con `exponent < 1` la distribución se aplana
+ * (menos confianza en los marcadores favoritos); con `exponent > 1` se agudiza.
+ * Al aplicarse a la matriz completa, todos los mercados derivados siguen siendo
+ * coherentes entre sí (no se recalibra 1X2 por separado).
+ */
+export function applyExponent(matrix, exponent) {
+  if (typeof exponent !== 'number' || !Number.isFinite(exponent) || exponent <= 0) {
+    throw new Error('El exponente de calibración debe ser un número positivo');
+  }
+  if (exponent === 1) return matrix;
+
+  let mass = 0;
+  const powered = matrix.map((row) =>
+    row.map((probability) => {
+      const value = Math.pow(probability, exponent);
+      mass += value;
+      return value;
+    }),
+  );
+
+  if (!(mass > 0) || !Number.isFinite(mass)) {
+    throw new Error('La matriz calibrada no tiene masa de probabilidad válida');
+  }
+
+  return powered.map((row) => row.map((value) => value / mass));
+}
+
+/** Deriva los mercados del MVP a partir de la matriz de marcadores. */export function deriveMarkets(matrix) {
   let home = 0;
   let draw = 0;
   let away = 0;
