@@ -19,6 +19,21 @@ const envSchema = z.object({
   DATABASE_URL: z.string().min(1).default('./data/sports.db'),
   CORS_ORIGIN: z.string().min(1).default('http://localhost:5173'),
   DISPLAY_TIMEZONE: z.string().min(1).default('America/Lima'),
+  // Proveedor real opcional. Sin clave, la aplicación funciona con fixtures.
+  API_FOOTBALL_KEY: z.string().min(1).optional(),
+  API_FOOTBALL_BASE_URL: z
+    .string()
+    .url()
+    .default('https://v3.football.api-sports.io'),
+  // Lista separada por comas, p. ej. "281,140". Se valida al construir el proveedor.
+  API_FOOTBALL_LEAGUE_IDS: z.string().default(''),
+  API_FOOTBALL_SEASON: z.coerce.number().int().min(1900).max(2100).optional(),
+  // football-data.org (API v4). Plan gratuito: 12 competiciones y 10 req/min.
+  FOOTBALL_DATA_KEY: z.string().min(1).optional(),
+  FOOTBALL_DATA_BASE_URL: z.string().url().default('https://api.football-data.org/v4'),
+  FOOTBALL_DATA_COMPETITION_IDS: z.string().default(''),
+  FOOTBALL_DATA_SEASON: z.coerce.number().int().min(1900).max(2100).optional(),
+  FOOTBALL_DATA_MIN_INTERVAL_MS: z.coerce.number().int().min(0).max(60_000).default(6_000),
 });
 
 const parsed = envSchema.safeParse(process.env);
