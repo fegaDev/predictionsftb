@@ -58,6 +58,8 @@ los directorios que la fase necesita.
 - Fechas: se reciben en UTC y se muestran con `DISPLAY_TIMEZONE`
   (`America/Lima` por defecto). El formateo se concentra en `lib/`.
 - Sin secretos ni lógica estadística en el cliente.
+- El panel de rendimiento (`/rendimiento`) usa Recharts y se carga con
+  `React.lazy`; los gráficos incluyen tabla equivalente y etiquetas accesibles.
 
 ## 4. Backend
 
@@ -251,6 +253,10 @@ proveedor (fixtures sintéticos)
   transacción en lugar de guardar datos dudosos.
 - La ingesta se ejecuta con un comando interno (`npm run ingest:synthetic`), no
   desde la API pública.
+- Proveedor real: `backend/src/providers/football-data/` (elegido para el MVP) y
+  `backend/src/providers/api-football/` (alternativa). Sin clave no se construyen
+  y los comandos de ingesta fallan con un mensaje explícito. Requiere revisar
+  licencia y cuota antes de usar datos reales (ver `DATA_SOURCES.md`).
 
 ## 5.2 Evaluación cronológica
 

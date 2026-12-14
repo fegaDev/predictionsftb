@@ -1,8 +1,11 @@
 # Fuentes de datos
 
-Estado: **sin proveedor contratado**. Hasta disponer de uno autorizado se trabaja
-solo con **fixtures sintéticos etiquetados**. No se inventan resultados reales,
-lesiones, alineaciones, cuotas ni estadísticas.
+Estado: **adaptador de football-data.org verificado con clave real (2026-12-14)**.
+Los datos reales se ingieren en una base separada (`backend/data/sports-real.db`)
+y no se mezclan con los **fixtures sintéticos etiquetados**, que siguen siendo el
+valor por defecto. API-Football queda como alternativa inactiva. La licencia para
+publicar o redistribuir los datos reales **sigue pendiente de confirmar**. No se
+inventan resultados reales, lesiones, alineaciones, cuotas ni estadísticas.
 
 ## Criterios de selección
 
@@ -24,8 +27,89 @@ Antes de integrar un proveedor hay que documentar:
 | Candidato | Tipo | Estado | Notas |
 | --- | --- | --- | --- |
 | Fixtures sintéticos | Interno | En uso | Datos claramente etiquetados para desarrollo y pruebas |
-| Proveedor de resultados/histórico | Externo | Por investigar | Requiere licencia y límites claros antes de integrar |
+| football-data.org (v4) | Externo | Adaptador preparado, **elegido para el MVP** | Fixtures y resultados; plan gratuito de 12 competiciones |
+| API-Football (API-SPORTS) | Externo | Adaptador preparado, sin clave | `GET /leagues`, `/teams`, `/fixtures`; requiere licencia y plan |
 | Proveedor de estadísticas avanzadas (xG, etc.) | Externo | Por investigar | Solo si los datos y la validación lo respaldan |
+
+## football-data.org (adaptador preparado)
+
+Implementación: `backend/src/providers/football-data/`.
+
+- **Autenticación:** cabecera `X-Auth-Token`. La clave vive solo en
+  `FOOTBALL_DATA_KEY` del `.env` del backend.
+- **Configuración:** `FOOTBALL_DATA_BASE_URL`,
+  `FOOTBALL_DATA_COMPETITION_IDS` (códigos como `PL`, `PD`, `SA`) y
+  `FOOTBALL_DATA_SEASON` opcional (año de inicio). Si se omite, el adaptador
+  consulta `currentSeason`.
+- **Llamadas:** una petición de `/competitions/{código}/matches?season=...` por
+  competición. Competiciones y equipos se derivan de esos mismos partidos, así
+  que los identificadores coinciden y se minimizan las llamadas.
+- **Frecuencia:** `FOOTBALL_DATA_MIN_INTERVAL_MS` espacia las peticiones (6 s por
+  defecto = 10/min del plan gratuito).
+- **Estados:** `SCHEDULED`, `TIMED`, `IN_PLAY`, `PAUSED`, `FINISHED`,
+  `POSTPONED`, `SUSPENDED`, `CANCELLED`, `AWARDED`. Un adjudicado sin marcador
+  se trata como cancelado. Los partidos con equipos TBD se descartan y el
+  comando informa cuántos.
+- **Robustez:** timeout de 10 s, reintento limitado en 429/5xx y errores del
+  proveedor sin exponer la clave.
+- **Comando:** `npm run ingest:football-data -w backend`.
+
+**Verificado el 2026-12-14 (clave real, solo lectura):**
+
+- La clave autentica correctamente (`GET /v4/competitions/PL` → 200).
+- Ingesta de Premier League 2026/27: 380 partidos y 20 equipos, con 149
+  finalizados en la base.
+- Backtest walk-forward: 109 partidos evaluables (cobertura 73.2 % sobre los
+  finalizados) y 1 417 predicciones congeladas.
+- El prefijo `/v4` de la URL base se conserva; se corrigió un fallo que lo
+  descartaba y devolvía 404.
+
+**Buenas prácticas al ingerir datos reales:**
+
+- Usa una base separada de la sintética, por ejemplo
+  `DATABASE_URL=./data/sports-real.db`, para no mezclar fuentes ni contaminar la
+  evaluación.
+- Configura `FOOTBALL_DATA_SEASON` para ahorrar la llamada a `currentSeason`.
+- No publiques los datos hasta confirmar la licencia.
+
+**Pendiente de verificar antes de publicar:**
+
+- Licencia para mostrar los datos públicamente y almacenarlos para evaluación
+  (el plan gratuito es de uso limitado; revisar términos de redistribución).
+- Retraso de los marcadores en el plan gratuito.
+- Cobertura de ligas: el plan gratuito no incluye Liga 1 Perú; si es el objetivo,
+  evaluar un plan de pago, API-Football o Sportmonks.
+
+## API-Football (adaptador alternativo)
+
+Implementación: `backend/src/providers/api-football/`.
+
+- **Autenticación:** cabecera `x-apisports-key`. La clave vive solo en
+  `API_FOOTBALL_KEY` del `.env` del backend; nunca se expone al frontend ni se
+  versiona.
+- **Configuración:** `API_FOOTBALL_BASE_URL`, `API_FOOTBALL_LEAGUE_IDS` (lista
+  separada por comas) y `API_FOOTBALL_SEASON`.
+- **Endpoints usados:** `/leagues`, `/teams` y `/fixtures` por liga y temporada.
+- **Normalización:** los IDs numéricos se convierten a string y se reutiliza el
+  normalizador interno, que valida con Zod y exige marcador completo en partidos
+  finalizados.
+- **Estados:** se traducen códigos no soportados (`SUSP`, `INT`, `LIVE`, `BT`,
+  `AWD`, `WO`). Un adjudicado/walkover sin marcador se marca como cancelado.
+- **Robustez:** timeout de 10 s, máximo un reintento en 429/5xx, errores del
+  proveedor propagados sin incluir la clave.
+- **Comando:** `npm run ingest:api-football` (falla con mensaje claro si falta
+  configuración; no se ejecuta automáticamente).
+
+**Pendiente de verificar antes de usar datos reales:**
+
+- Licencia de uso comercial y política de redistribución/almacenamiento.
+- Cuota de peticiones del plan contratado y si el uso previsto encaja.
+- Cobertura real de las ligas elegidas (temporadas, partidos y estados).
+- Retrasos de actualización y disponibilidad de datos en vivo.
+- Coste y condiciones de cancelación.
+
+Hasta completar esa revisión, el proyecto no afirma que la integración sea
+legalmente apta ni que los datos sean adecuados para producción.
 
 ## Requisitos de integración
 

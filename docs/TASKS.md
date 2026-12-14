@@ -39,6 +39,13 @@ Detalle técnico en [`ARCHITECTURE.md`](ARCHITECTURE.md); reglas de trabajo en
 - [x] Dashboard de partidos con filtros, hora local y estados vacío/error.
 - [x] Detalle de partido con datos disponibles y aviso de datos sintéticos.
 - [x] Pruebas de normalización, ingesta idempotente, fechas y API.
+- [x] Adaptador API-Football preparado (cliente, mapeo y `.env`), sin llamadas
+      reales ni datos reales.
+- [x] Adaptador football-data.org preparado y elegido para el MVP (cliente,
+      mapeo, limitador, CLI y pruebas).
+- [x] Primera ingesta real (Premier League 2026/27, 380 partidos) en base
+      separada `sports-real.db`, backtest walk-forward (109 evaluables) y
+      corrección del prefijo `/v4`. Pendiente: licencia, más temporadas y ligas.
 - [x] Commit de la fase 2.
 
 ## Fase 3 — Motor base y Poisson
@@ -68,8 +75,12 @@ Detalle técnico en [`ARCHITECTURE.md`](ARCHITECTURE.md); reglas de trabajo en
 
 ## Fase 5 — Dashboard de rendimiento y UX
 
-- [ ] Panel de cobertura, calibración y métricas por mercado.
-- [ ] Gráficos accesibles y tratamiento de errores/datos incompletos.
+- [x] Panel de cobertura, calibración y métricas por mercado.
+- [x] Gráficos accesibles y tratamiento de errores/datos incompletos.
+- [x] Filtros por versión de modelo, mercado y periodo.
+- [x] Historial reciente de predicciones evaluadas en el panel.
+- [x] Carga diferida de Recharts para no penalizar la página de partidos.
+- [ ] Commit de la fase 5. *Pendiente de autorización explícita.*
 
 ## Fase 6 — Mercados adicionales, cuotas e IA (condicionado a datos)
 

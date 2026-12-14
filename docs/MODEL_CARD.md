@@ -197,6 +197,35 @@ usa la tasa de acierto como medida de calidad.
 ventanas cronológicas; considerar Dixon-Coles u otros ajustes solo si mejoran de
 forma sostenida y calibrada.
 
+## 10.2 Primera evaluación con datos reales (2026-12-14)
+
+Fuente: **football-data.org**, Premier League 2026/27, temporada en curso.
+Ingesta real: 380 partidos programados o jugados, 20 equipos. Base de datos
+separada de los sintéticos (`backend/data/sports-real.db`).
+
+| Dato | Valor |
+| --- | --- |
+| Partidos finalizados | 149 |
+| Partidos con predicción evaluada | 109 (cobertura 73.2 %) |
+| Abtenciones | 40 (histórico insuficiente al inicio de temporada) |
+| Predicciones congeladas | 1 417 |
+
+| Mercado | Brier | Log loss | Acierto |
+| --- | --- | --- | --- |
+| 1X2 (Poisson) | 0.648 | 1.878 | 44.0 % |
+| 1X2 (línea base) | 0.660 | 1.895 | 41.3 % |
+| Doble oportunidad | 0.216 | 0.626 | 66.7 % |
+| Más/menos 2.5 | 0.548 | 1.494 | 52.3 % |
+| Ambos marcan | 0.554 | 1.505 | 47.7 % |
+
+**Interpretación honesta:** con 109 partidos el Poisson mejora a la línea base en
+Brier (0.648 frente a 0.660) y log loss (1.878 frente a 1.895). La mejora es
+**pequeña y no concluyente**: la muestra es de media temporada, la comparación es
+sobre un único mercado y no se ha calculado significancia. No se afirma que el
+modelo tenga ventaja sostenida hasta repetir el ejercicio con varias temporadas y
+distintas ligas. La cobertura del 73 % refleja las abstenciones iniciales, no
+fallos de evaluación.
+
 ## 11. Condiciones de uso
 
 - Presentar siempre el instante de cálculo (`dataCutoffAt`), la versión del

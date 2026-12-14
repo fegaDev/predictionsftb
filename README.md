@@ -11,11 +11,12 @@ Empieza por fútbol.
 
 ## Estado actual
 
-**Fase 4 — evaluación cronológica.** Predicciones congeladas e inmutables,
-backtest walk-forward con corte en la hora de inicio, evaluación con Brier/log
-loss, calibración, historial auditable y comparación con la línea base. El
-detalle del partido muestra las probabilidades; todavía no hay panel visual de
-rendimiento (Fase 5).
+**Fase 5 — panel de rendimiento.** Dashboard en `/rendimiento` con cobertura,
+Brier, log loss, acierto, calibración, métricas por mercado, comparación con la
+línea base e historial reciente de predicciones congeladas. Los gráficos usan
+Recharts y tienen tabla equivalente accesible. La integración de datos reales se
+hará con **football-data.org** (adaptador listo, inactivo hasta configurar clave
+y revisar licencia); API-Football queda como alternativa.
 
 Las fases y su progreso se registran en [`docs/TASKS.md`](docs/TASKS.md).
 
@@ -55,6 +56,44 @@ npm run freeze    # congela predicciones de los próximos partidos
 npm run evaluate  # compara con resultados y calcula Brier/log loss
 ```
 
+### Datos reales con football-data.org (recomendado)
+
+El adaptador está preparado pero **inactivo por defecto**. Para usarlo:
+
+1. Copia `.env.example` a `.env` y define `FOOTBALL_DATA_KEY` y
+   `FOOTBALL_DATA_COMPETITION_IDS` (por ejemplo `PL,PD,SA`). Opcionalmente
+   `FOOTBALL_DATA_SEASON`.
+2. Revisa antes licencia, cuota y cobertura en
+   [`docs/DATA_SOURCES.md`](docs/DATA_SOURCES.md).
+3. Ejecuta `npm run ingest:football-data -w backend` desde la raíz.
+
+El plan gratuito de football-data.org cubre 12 competiciones y 10 peticiones por
+minuto; el adaptador espacia las llamadas automáticamente. La clave se lee
+**solo en el backend**; nunca debe prefijarse con `VITE_` ni subirse a Git. Sin
+clave, la aplicación sigue funcionando con datos sintéticos.
+
+Los datos reales se ingestan en una base **separada** de la sintética para no
+mezclar fuentes:
+
+```bash
+# PowerShell (Windows)
+$env:DATABASE_URL="./data/sports-real.db"
+$env:FOOTBALL_DATA_SEASON="2026"
+npm run ingest:football-data -w backend
+npm run backtest; npm run evaluate      # backtest walk-forward solo con reales
+npm run dev:backend                     # la API sirve esa base
+```
+
+En bash sería `DATABASE_URL=./data/sports-real.db npm run ingest:football-data -w backend`.
+No escribas claves reales en `.env.example`: ese archivo sí se versiona.
+
+### Datos reales con API-Football (alternativa)
+
+También existe un adaptador para API-Football. Configura `API_FOOTBALL_KEY`,
+`API_FOOTBALL_LEAGUE_IDS` y `API_FOOTBALL_SEASON`, y ejecuta
+`npm run ingest:api-football -w backend`. Revísalo antes en
+[`docs/DATA_SOURCES.md`](docs/DATA_SOURCES.md).
+
 Después, en dos terminales:
 
 ```bash
@@ -64,6 +103,9 @@ npm run dev:frontend  # UI en http://localhost:5173
 
 Variables de entorno: copia `.env.example` a `.env` en la raíz si necesitas
 cambiar los valores por defecto. El `.env` no se versiona.
+
+Rutas de la UI: `/` (partidos del día), `/partidos/:id` (detalle y predicción) y
+`/rendimiento` (panel de evaluación).
 
 Comprobaciones:
 
@@ -97,7 +139,7 @@ visible. `npm run seed` es idempotente y puede ejecutarse varias veces.
 
 ## Estado de verificación
 
-- `npm test`: **70 pruebas en 14 suites**, todas en verde.
+- `npm test`: **91 pruebas en 16 suites**, todas en verde.
 - `npm run lint`: sin errores ni advertencias.
 - `npm run build`: build correcto.
 - Endpoints verificados en ejecución real: `/api/health`, `/api/competitions`,

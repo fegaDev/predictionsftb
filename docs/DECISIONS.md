@@ -212,6 +212,109 @@ alternativas descartadas. No duplicar contenido de `AGENTS.md`.
 
 ---
 
+## 2026-12-12 — Fase 5: panel de rendimiento y proveedor real
+
+### D-028 · Recharts con carga diferida
+- **Decisión:** el panel de rendimiento usa Recharts y se carga con
+  `React.lazy`/`Suspense`; queda en un chunk separado (~474 kB).
+- **Motivo:** los gráficos son útiles pero pesados. La página de partidos no debe
+  pagar ese coste si el usuario no entra al panel.
+- **Accesibilidad:** cada gráfico va acompañado de una tabla equivalente (en
+  `details` o visible), `accessibilityLayer` de Recharts y etiquetas con
+  `aria-labelledby`.
+- **Alternativa descartada:** SVG propio; se alejaba del stack acordado y exigía
+  mantener ejes, tooltips y leyendas a mano.
+
+### D-029 · Cobertura calculada contra partidos finalizados
+- **Decisión:** el endpoint de rendimiento devuelve
+  `coverage.evaluatedMatches / coverage.finishedMatches` para el periodo
+  filtrado, con una nota explicando que la abstención baja la cobertura.
+- **Motivo:** separar "¿cómo de bien predice?" de "¿a cuántos partidos llega?".
+  Un Brier bueno sobre muy pocos partidos no es representativo.
+- **Limitación:** la cobertura es global por modelo y mercado; no se desglosa por
+  competición.
+
+### D-030 · Adaptador API-Football inactivo por defecto
+- **Decisión:** se implementa cliente, mapeo y comando
+  `ingest:api-football`, pero sin clave no se ejecuta y la app sigue usando solo
+  fixtures sintéticos. La clave se lee exclusivamente en el backend desde
+  `API_FOOTBALL_KEY`.
+- **Motivo:** preparar la integración real sin asumir credenciales ni licencia.
+  El adaptador se prueba con `fetch` inyectado, sin llamadas de red.
+- **Pendiente:** verificar licencia, cuota, cobertura y coste antes de usar datos
+  reales (ver `DATA_SOURCES.md`).
+- **Riesgo:** los estados de API-Football incluyen códigos que el normalizador no
+  conocía (`SUSP`, `LIVE`, `AWD`, `WO`…); se mapean explícitamente y hay pruebas
+  para los casos límite.
+
+---
+
+## 2026-12-14 — Proveedor football-data.org
+
+### D-031 · football-data.org como proveedor principal del MVP
+- **Decisión:** integrar football-data.org v4 en lugar de API-Football como
+  primera fuente real. API-Football queda como alternativa ya implementada.
+- **Motivo:** plan gratuito sin tarjeta con fixtures, resultados y tablas, API
+  sencilla y cuota clara (12 competiciones, 10 req/min). Para el MVP informativo
+  es suficiente y reduce coste y riesgo inicial. API-Football cubre más ligas y
+  estadísticas, pero exige verificar plan y licencia.
+- **Consecuencia:** si la liga objetivo no está en el plan gratuito, habrá que
+  evaluar un plan de pago o volver a API-Football/Sportmonks.
+
+### D-032 · Una llamada de partidos por competición y derivar el resto
+- **Decisión:** el adaptador pide
+  `/competitions/{código}/matches?season=...` una vez por competición y deriva
+  competiciones y equipos de esos partidos. Si no hay temporada configurada,
+  consulta `currentSeason` una sola vez por competición.
+- **Motivo:** minimiza llamadas (importante con 10 req/min), garantiza que los
+  identificadores de competición y equipo coinciden con los referenciados por
+  los partidos y evita fallos por listas desincronizadas.
+- **Coste:** si una competición no tiene partidos en la temporada, no aparece.
+  Es aceptable para fixtures y resultados.
+
+### D-033 · Limitador de frecuencia en el cliente
+- **Decisión:** el cliente espacia las peticiones con
+  `FOOTBALL_DATA_MIN_INTERVAL_MS` (6 s por defecto) y serializa las llamadas.
+- **Motivo:** respetar el límite del plan gratuito sin depender de que el código
+  llamante recuerde esperar. En pruebas se inyecta `minIntervalMs: 0`.
+- **Pendiente:** para producción, además de cache, evaluar un plan con más cuota.
+
+### D-034 · Descartar partidos con equipos TBD
+- **Decisión:** los partidos sin ambos equipos definidos se omiten y el comando
+  informa cuántos se descartaron.
+- **Motivo:** no inventar identificadores ni nombres. Un partido de eliminatoria
+  sin rival definido no puede normalizarse de forma segura.
+- **Consecuencia:** la cobertura inicial puede ser menor que el total publicado
+  por el proveedor.
+
+### D-035 · La clave vive solo en `.env`, nunca en `.env.example`
+- **Decisión:** `.env.example` contiene únicamente nombres de variables, sin
+  valores. Las claves reales se escriben en `.env`, que está en `.gitignore`.
+- **Motivo:** `.env.example` sí se versiona; un secreto ahí termina en el
+  historial de Git aunque después se borre.
+- **Consecuencia:** al rotar una clave hay que actualizar `.env` a mano; el
+  ejemplo no sirve como respaldo.
+- **Recomendación:** si una clave se llega a commitear, rotarla en el proveedor
+  en lugar de intentar borrar el commit.
+
+### D-036 · Datos reales en una base separada de los sintéticos
+- **Decisión:** la ingesta real usa `DATABASE_URL=./data/sports-real.db`; la base
+  de demostración con fixtures sintéticos no se toca.
+- **Motivo:** mezclar fuentes en la misma competición invalida la evaluación y
+  hace imposible distinguir qué parte del rendimiento es real.
+- **Consecuencia:** el panel y los comandos de evaluación deben ejecutarse con la
+  misma `DATABASE_URL` que se ingirió.
+
+### D-037 · Corrección del prefijo `/v4` en el cliente HTTP
+- **Decisión:** el cliente de football-data.org recorta la barra inicial del
+  `path` y garantiza barra final en la base antes de construir la URL.
+- **Motivo:** `new URL('/competitions/PL/matches', '.../v4')` descarta `/v4` y
+  producía 404. Las pruebas previas solo comprobaban parte de la URL.
+- **Consecuencia:** las pruebas ahora comparan la URL completa, incluido el
+  prefijo de la base.
+
+---
+
 ## Pendiente de decidir
 
 - Momento de introducir shadcn/ui formalmente (previsto: Fase 5).
