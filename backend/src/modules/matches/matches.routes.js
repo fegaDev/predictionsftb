@@ -6,6 +6,7 @@ import { notFound } from '../../lib/http-error.js';
 import { parseWith } from '../../middleware/validate.js';
 import { toMatchDto } from './matches.dto.js';
 import { findMatchById, listMatches } from './matches.repository.js';
+import { getMatchStatistics } from './statistics.service.js';
 
 const MATCH_STATUSES = ['scheduled', 'live', 'finished', 'postponed', 'cancelled'];
 
@@ -63,6 +64,17 @@ export function matchesRouter({ db, timeZone = env.DISPLAY_TIMEZONE }) {
     }
 
     res.json({ data: toMatchDto(row) });
+  });
+
+  router.get('/:id/statistics', (req, res) => {
+    const { id } = parseWith(idParamSchema, req.params);
+    const row = findMatchById(db, id);
+
+    if (!row) {
+      throw notFound('MATCH_NOT_FOUND', `No existe el partido ${id}`);
+    }
+
+    res.json({ data: getMatchStatistics(db, row) });
   });
 
   return router;

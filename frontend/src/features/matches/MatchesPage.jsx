@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Card } from '../../components/ui/card.jsx';
 import { useCompetitions } from '../../hooks/useCompetitions.js';
 import { useMatches } from '../../hooks/useMatches.js';
-import { TIME_ZONE, formatTime, todayInTimeZone } from '../../lib/format.js';
+import { formatDateTime, TIME_ZONE, formatTime, todayInTimeZone } from '../../lib/format.js';
 import { MatchStatusBadge } from './MatchStatusBadge.jsx';
 
 const STATUS_OPTIONS = [
@@ -82,14 +82,45 @@ export function MatchesPage() {
 
   const updateFilter = (key, value) => setFilters((prev) => ({ ...prev, [key]: value }));
 
+  const competitionList = competitions.data?.data ?? [];
+  const isSynthetic = competitionList.length > 0 && competitionList.every((c) => c.source === 'synthetic');
+  const latestUpdate = competitionList.reduce(
+    (latest, competition) =>
+      competition.updatedAt && (!latest || competition.updatedAt > latest)
+        ? competition.updatedAt
+        : latest,
+    null,
+  );
+  const staleDays =
+    latestUpdate === null
+      ? null
+      : Math.floor((Date.now() - new Date(latestUpdate).getTime()) / 86_400_000);
+
   return (
     <div className="flex flex-col gap-6">
       <header>
         <h1 className="text-2xl font-bold">Partidos</h1>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-          Filtra por día local ({TIME_ZONE}), competición y estado. Los datos de esta demo son
-          sintéticos y están identificados como tales.
+          Filtra por día local ({TIME_ZONE}), competición y estado.{' '}
+          {isSynthetic
+            ? 'Los datos de esta demo son sintéticos y están identificados como tales.'
+            : 'Los datos proceden del proveedor configurado en el servidor.'}{' '}
+          <Link
+            to="/predicciones"
+            className="font-medium text-sky-700 hover:underline dark:text-sky-300"
+          >
+            Ver predicciones de los próximos partidos →
+          </Link>
         </p>
+        {latestUpdate && staleDays !== null && staleDays > 7 && (
+          <p
+            role="note"
+            className="mt-2 rounded-md bg-amber-50 p-2 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-200"
+          >
+            Última actualización de datos: {formatDateTime(latestUpdate)} (hace {staleDays} días).
+            Puede que falte la jornada más reciente: hay que reingerir los datos en el servidor.
+          </p>
+        )}
       </header>
 
       <Card>

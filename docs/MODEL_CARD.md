@@ -383,6 +383,26 @@ repetir el experimento con más datos o con un ajuste por liga.
 mueven de forma fiable el 1X2. La ventaja del modelo frente a la línea base es
 clara; las mejoras finas necesitan más datos antes de justificar cambios.
 
+## 10.5 Dixon-Coles por liga (2026-12-14) — también descartado
+
+Se repitió el experimento ajustando `rho` **por separado en cada liga**
+(`npm run fit:rho -- --competition=<id> --train-from=2024-07-01
+--train-to=2025-07-01 --test-from=2025-07-01 --test-to=2027-07-01`), con el
+test pareado de Brier 1X2 fuera de muestra:
+
+| Competición | ρ ajustado (2024/25) | ΔBrier 1X2 fuera de muestra | t | n |
+| --- | --- | --- | --- | --- |
+| Premier League | −0.045 | −0.0011 | −1.79 | 511 |
+| LaLiga | +0.035 | +0.0002 | +0.38 | 519 |
+| Serie A | −0.100 | +0.0014 | +1.08 | 513 |
+
+**Decisión:** no se adopta. Solo Premier League mejora fuera de muestra y sin
+alcanzar el umbral habitual (|t| ≥ 2); LaLiga ajusta `rho` con el signo
+contrario al de las demás y Serie A empeora. Un `rho` por liga añadiría tres
+parámetros sin evidencia consistente. `MODEL.rho = 0` y la versión sigue en
+`0.1.0`. El comando `fit:rho` conserva el filtro `--competition` y la ventana
+de prueba para repetir el experimento con más temporadas.
+
 ## 11. Condiciones de uso
 
 - Presentar siempre el instante de cálculo (`dataCutoffAt`), la versión del

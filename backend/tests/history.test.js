@@ -41,6 +41,8 @@ describe('GET /api/predictions/history', () => {
       expect(row.model.id).toBeTruthy();
       expect(row.dataCutoffAt).toBeTypeOf('string');
       expect(row.match.id).toBeTypeOf('number');
+      expect(row.competition.id).toBeTypeOf('number');
+      expect(row.competition.name).toBeTypeOf('string');
       expect(row.probability).toBeGreaterThanOrEqual(0);
       expect(row.probability).toBeLessThanOrEqual(1);
     }
@@ -77,6 +79,26 @@ describe('GET /api/predictions/history', () => {
     expect(res.status).toBe(200);
     expect(res.body.data.length).toBeGreaterThan(0);
     expect(res.body.data.every((row) => row.match.id === anyMatch.match_id)).toBe(true);
+  });
+
+  it('filtra por versión de modelo y competición', async () => {
+    const version = db
+      .prepare("SELECT id FROM model_versions WHERE model_id = 'poisson-1x2' LIMIT 1")
+      .get();
+    const competition = db.prepare('SELECT id FROM competitions LIMIT 1').get();
+
+    const res = await request(app).get(
+      `/api/predictions/history?modelVersionId=${version.id}&competitionId=${competition.id}&limit=10`,
+    );
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.length).toBeGreaterThan(0);
+    expect(
+      res.body.data.every(
+        (row) =>
+          row.model.versionId === version.id && row.competition.id === competition.id,
+      ),
+    ).toBe(true);
   });
 
   it('no permite modificar una predicción congelada', () => {

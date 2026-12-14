@@ -25,6 +25,8 @@ const HISTORY_SELECT = `
     m.away_goals,
     home.name AS home_team_name,
     away.name AS away_team_name,
+    c.id AS competition_id,
+    c.name AS competition_name,
     mv.id AS model_version_id,
     mv.model_id,
     mv.version,
@@ -39,13 +41,14 @@ const HISTORY_SELECT = `
   JOIN matches m ON m.id = p.match_id
   JOIN teams home ON home.id = m.home_team_id
   JOIN teams away ON away.id = m.away_team_id
+  JOIN competitions c ON c.id = m.competition_id
   JOIN model_versions mv ON mv.id = p.model_version_id
   LEFT JOIN prediction_evaluations e ON e.prediction_id = p.id
 `;
 
 export function listPredictionHistory(
   db,
-  { matchId, market, modelId, mode, limit, offset } = {},
+  { matchId, market, modelId, modelVersionId, competitionId, mode, limit, offset } = {},
 ) {
   const conditions = [];
   const params = {};
@@ -66,6 +69,14 @@ export function listPredictionHistory(
     conditions.push('p.mode = @mode');
     params.mode = mode;
   }
+  if (modelVersionId) {
+    conditions.push('p.model_version_id = @modelVersionId');
+    params.modelVersionId = modelVersionId;
+  }
+  if (competitionId) {
+    conditions.push('m.competition_id = @competitionId');
+    params.competitionId = competitionId;
+  }
 
   const where = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
 
@@ -73,6 +84,7 @@ export function listPredictionHistory(
     .prepare(
       `SELECT COUNT(*) AS total
        FROM predictions p
+       JOIN matches m ON m.id = p.match_id
        JOIN model_versions mv ON mv.id = p.model_version_id
        ${where}`,
     )
@@ -114,6 +126,10 @@ export function toHistoryDto(row) {
       awayTeam: row.away_team_name,
       homeGoals: row.home_goals,
       awayGoals: row.away_goals,
+    },
+    competition: {
+      id: row.competition_id,
+      name: row.competition_name,
     },
     evaluation: row.evaluation_status
       ? {

@@ -68,3 +68,11 @@ export function getModelPerformance(id, params = {}, { signal } = {}) {
 export function getPredictionHistory(params = {}, { signal } = {}) {
   return getJson(`/predictions/history${buildQuery(params)}`, { signal });
 }
+
+export function getUpcomingPredictions(params = {}, { signal } = {}) {
+  return getJson(`/predictions/upcoming${buildQuery(params)}`, { signal });
+}
+
+export function getMatchStatistics(id, { signal } = {}) {
+  return getJson(`/matches/${id}/statistics`, { signal });
+}

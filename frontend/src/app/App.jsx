@@ -4,6 +4,7 @@ import { AppLayout } from '../components/layout/AppLayout.jsx';
 import { HealthPage } from '../features/health/HealthPage.jsx';
 import { MatchDetailPage } from '../features/matches/MatchDetailPage.jsx';
 import { MatchesPage } from '../features/matches/MatchesPage.jsx';
+import { PredictionsPage } from '../features/predictions/PredictionsPage.jsx';
 
 // Recharts es pesado: el panel de rendimiento se carga solo al entrar.
 const PerformancePage = lazy(() =>
@@ -28,6 +29,7 @@ export function App() {
         <Route element={<AppLayout />}>
           <Route index element={<MatchesPage />} />
           <Route path="partidos/:id" element={<MatchDetailPage />} />
+          <Route path="predicciones" element={<PredictionsPage />} />
           <Route
             path="rendimiento"
             element={

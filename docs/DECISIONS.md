@@ -372,6 +372,28 @@ alternativas descartadas. No duplicar contenido de `AGENTS.md`.
   `compare-models` (comparación pareada por partido entre versiones). Cualquier
   cambio futuro de modelo debe superar ese test antes de congelar versión.
 
+### D-042 · Dixon-Coles por liga: descartado
+- **Decisión:** probar `rho` ajustado por competición (Premier League, LaLiga,
+  Serie A) con entrenamiento 2024/25 y prueba 2025/26–2026/27. No se adopta:
+  `MODEL` sigue en `0.1.0` con `rho = 0` global.
+- **Resultado:** Premier League ρ = −0.045 con ΔBrier −0.0011 (t = −1.79,
+  n = 511); LaLiga ρ = +0.035 con Δ +0.0002 (t = +0.38); Serie A ρ = −0.100
+  con Δ +0.0014 (t = +1.08). Solo la primera mejora y sin alcanzar |t| ≥ 2.
+- **Consecuencia:** `fit:rho` acepta `--competition` y ventanas `--test-from/
+  --test-to` con test pareado integrado, para repetir el experimento cuando
+  haya más temporadas. No se congela ninguna versión por liga.
+
+### D-043 · Producción local en un solo proceso y copia de seguridad
+- **Decisión:** `server.js` sirve `frontend/dist` si existe (con fallback SPA
+  fuera de `/api`) y se añade `npm run db:backup` (API `backup` de
+  better-sqlite3) más CI en GitHub Actions (test, lint, build).
+- **Motivo:** sin esto, para “ver el proyecto” hacían falta dos procesos de
+  desarrollo y la base SQLite no tenía copia consistente fuera de Git.
+- **Consecuencia:** `npm run build` + `DATABASE_URL=./data/sports-real.db
+  npm run start -w backend` sirve UI y API en el puerto 3001. La licencia de
+  los datos reales sigue pendiente (D-036/DATA_SOURCES), así que esto no es
+  todavía un despliegue público.
+
 ---
 
 ## Pendiente de decidir

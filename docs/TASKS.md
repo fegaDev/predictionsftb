@@ -80,16 +80,28 @@ Detalle técnico en [`ARCHITECTURE.md`](ARCHITECTURE.md); reglas de trabajo en
 - [x] Comandos `npm run backtest`, `npm run freeze`, `npm run evaluate` y
       `npm run demo:prepare`.
 - [x] Pruebas de inmutabilidad, walk-forward, void por aplazamiento y métricas.
-- [ ] Commit de la fase 4. *Pendiente de autorización explícita.*
+- [x] Commit de la fase 4.
 
 ## Fase 5 — Dashboard de rendimiento y UX
 
 - [x] Panel de cobertura, calibración y métricas por mercado.
 - [x] Gráficos accesibles y tratamiento de errores/datos incompletos.
-- [x] Filtros por versión de modelo, mercado y periodo.
-- [x] Historial reciente de predicciones evaluadas en el panel.
+- [x] Filtros por versión de modelo, mercado, periodo y competición.
+- [x] Desglose por liga en rendimiento (Brier 1X2 modelo vs línea base con
+      test pareado por competición).
+- [x] Historial reciente de predicciones evaluadas en el panel, con filtro de
+      competición y enlace al detalle.
 - [x] Carga diferida de Recharts para no penalizar la página de partidos.
-- [ ] Commit de la fase 5. *Pendiente de autorización explícita.*
+- [x] Página `/predicciones` con los próximos partidos y su probabilidad
+      (`GET /api/predictions/upcoming`); se etiqueta como cálculo al momento,
+      no como predicción congelada.
+- [x] Detalle de partido finalizado: predicción congelada prepartido y su
+      evaluación, en lugar de una abstención.
+- [x] Estadísticas previas del detalle (`GET /api/matches/:id/statistics`):
+      forma reciente, local/visitante, últimos enfrentamientos y medias de la
+      competición, solo con datos anteriores al inicio.
+- [x] Experimento Dixon-Coles por liga (`fit:rho --competition`), descartado.
+- [x] Commit de la fase 5.
 
 ## Fase 6 — Mercados adicionales, cuotas e IA (condicionado a datos)
 
@@ -99,5 +111,10 @@ Detalle técnico en [`ARCHITECTURE.md`](ARCHITECTURE.md); reglas de trabajo en
 
 ## Fase 7 — Seguridad, legal y despliegue
 
+- [x] CI (GitHub Actions: test, lint, build), copia de seguridad de la base
+      (`npm run db:backup`) y modo local de un solo proceso (la API sirve el
+      frontend compilado si existe `frontend/dist`).
 - [ ] Revisión de seguridad, privacidad, licencias y obligaciones legales.
-- [ ] Despliegue aprobado explícitamente.
+      *Pendiente: licencia de redistribución de football-data.org.*
+- [ ] Despliegue aprobado explícitamente. *Sin remoto configurado; no se ha
+      hecho push ni despliegue.*

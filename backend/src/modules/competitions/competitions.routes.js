@@ -6,6 +6,7 @@ const competitionSchema = z.object({
   name: z.string(),
   country: z.string().nullable(),
   source: z.string(),
+  updatedAt: z.string().nullable(),
 });
 
 const listResponseSchema = z.object({ data: z.array(competitionSchema) });
@@ -16,9 +17,11 @@ export function competitionsRouter({ db }) {
   router.get('/', (req, res) => {
     const rows = db
       .prepare(
-        `SELECT id, name, country, source
-         FROM competitions
-         ORDER BY name COLLATE NOCASE ASC`,
+        `SELECT c.id, c.name, c.country, c.source,
+                (SELECT MAX(m.updated_at) FROM matches m
+                 WHERE m.competition_id = c.id) AS "updatedAt"
+         FROM competitions c
+         ORDER BY c.name COLLATE NOCASE ASC`,
       )
       .all();
 

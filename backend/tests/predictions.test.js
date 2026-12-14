@@ -165,3 +165,52 @@ describe('GET /api/matches/:id/predictions', () => {
     expect(res.status).toBe(400);
   });
 });
+
+describe('GET /api/predictions/upcoming', () => {
+  it('devuelve solo partidos programados con su predicción', async () => {
+    const res = await request(app).get('/api/predictions/upcoming');
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.length).toBeGreaterThan(0);
+    expect(res.body.meta.generatedAt).toBe(CUTOFF_ISO);
+    expect(res.body.meta.total).toBeGreaterThanOrEqual(res.body.data.length);
+
+    for (const entry of res.body.data) {
+      expect(entry.match.status).toBe('scheduled');
+      expect(entry.match.homeTeam.name).toBeTypeOf('string');
+      expect(entry.prediction.model).toEqual({ id: 'poisson-1x2', version: '0.1.0' });
+      if (entry.prediction.available) {
+        const { home, draw, away } = entry.prediction.markets.matchResult;
+        expect(home + draw + away).toBeCloseTo(1, 9);
+      } else {
+        expect(entry.prediction.reasons.length).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('filtra por fecha local y competición', async () => {
+    const match = matchByExternalRef(db, 'syn-match-03');
+    const localDate = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Lima',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(new Date(match.kickoff_at));
+
+    const res = await request(app).get(
+      `/api/predictions/upcoming?date=${localDate}&competitionId=${match.competition_id}`,
+    );
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.every((entry) => entry.match.competition.id === match.competition_id)).toBe(
+      true,
+    );
+    expect(res.body.data.some((entry) => entry.match.id === match.id)).toBe(true);
+  });
+
+  it('devuelve 400 con una fecha inválida', async () => {
+    const res = await request(app).get('/api/predictions/upcoming?date=2026-02-31');
+
+    expect(res.status).toBe(400);
+  });
+});

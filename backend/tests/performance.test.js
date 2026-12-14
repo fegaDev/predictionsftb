@@ -82,6 +82,31 @@ describe('GET /api/models/:id/performance', () => {
     expect(res.body.data.baselineComparison).not.toBeNull();
     expect(res.body.data.baselineComparison.model.id).toBe('baseline-frequencies');
     expect(res.body.data.baselineComparison.markets.match_result).toBeDefined();
+    expect(res.body.data.byCompetition.length).toBeGreaterThan(0);
+    for (const entry of res.body.data.byCompetition) {
+      expect(entry.competition.id).toBeTypeOf('number');
+      expect(entry.competition.name).toBeTypeOf('string');
+      expect(entry.sample.matches).toBeGreaterThan(0);
+      expect(entry.markets.match_result).toBeDefined();
+      expect(entry.baselineComparison).not.toBeNull();
+    }
+  });
+
+  it('filtra por competición y desglosa por liga', async () => {
+    const models = await modelIds();
+    const poisson = models.find((model) => model.modelId === 'poisson-1x2');
+    const competition = db.prepare('SELECT id FROM competitions LIMIT 1').get();
+
+    const res = await request(app).get(
+      `/api/models/${poisson.id}/performance?competitionId=${competition.id}`,
+    );
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.byCompetition).toHaveLength(1);
+    expect(res.body.data.byCompetition[0].competition.id).toBe(competition.id);
+    expect(res.body.data.coverage.finishedMatches).toBeGreaterThanOrEqual(
+      res.body.data.coverage.evaluatedMatches,
+    );
   });
 
   it('incluye la línea base para comparar', async () => {

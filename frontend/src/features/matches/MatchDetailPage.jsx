@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card.jsx';
 import { PredictionsPanel } from '../predictions/PredictionsPanel.jsx';
+import { MatchStatistics } from './MatchStatistics.jsx';
 import { useMatch } from '../../hooks/useMatch.js';
 import { formatDateLong, formatDateTime, formatTime } from '../../lib/format.js';
 import { MatchStatusBadge } from './MatchStatusBadge.jsx';
@@ -104,39 +105,31 @@ export function MatchDetailPage() {
         </p>
       )}
 
-      <PredictionsPanel matchId={match.id} />
+      <PredictionsPanel matchId={match.id} status={match.status} />
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Datos del registro</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-              <dt className="text-slate-500 dark:text-slate-400">Fuente</dt>
-              <dd className="font-mono">{match.source}</dd>
-              <dt className="text-slate-500 dark:text-slate-400">Capturado</dt>
-              <dd>{formatDateTime(match.capturedAt)}</dd>
-              <dt className="text-slate-500 dark:text-slate-400">Actualizado</dt>
-              <dd>{formatDateTime(match.updatedAt)}</dd>
-              <dt className="text-slate-500 dark:text-slate-400">ID interno</dt>
-              <dd className="font-mono">{match.id}</dd>
-            </dl>
-          </CardContent>
-        </Card>
+      <MatchStatistics
+        matchId={match.id}
+        homeTeamName={match.homeTeam.name}
+        awayTeamName={match.awayTeam.name}
+      />
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Estadísticas</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm text-slate-600 dark:text-slate-300">
-              Todavía no hay estadísticas disponibles para este partido. Su ingesta se implementa en
-              una fase posterior; no se muestran valores inventados.
-            </p>
-          </CardContent>
-        </Card>
-      </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>Datos del registro</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+            <dt className="text-slate-500 dark:text-slate-400">Fuente</dt>
+            <dd className="font-mono">{match.source}</dd>
+            <dt className="text-slate-500 dark:text-slate-400">Capturado</dt>
+            <dd>{formatDateTime(match.capturedAt)}</dd>
+            <dt className="text-slate-500 dark:text-slate-400">Actualizado</dt>
+            <dd>{formatDateTime(match.updatedAt)}</dd>
+            <dt className="text-slate-500 dark:text-slate-400">ID interno</dt>
+            <dd className="font-mono">{match.id}</dd>
+          </dl>
+        </CardContent>
+      </Card>
     </div>
   );
 }

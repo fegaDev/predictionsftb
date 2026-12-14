@@ -26,9 +26,12 @@ export function listMatches(db, { startUtc, endUtc, competitionId, status, limit
   const conditions = [];
   const params = {};
 
-  if (startUtc && endUtc) {
-    conditions.push('m.kickoff_at >= @startUtc AND m.kickoff_at < @endUtc');
+  if (startUtc) {
+    conditions.push('m.kickoff_at >= @startUtc');
     params.startUtc = startUtc;
+  }
+  if (endUtc) {
+    conditions.push('m.kickoff_at < @endUtc');
     params.endUtc = endUtc;
   }
   if (competitionId) {

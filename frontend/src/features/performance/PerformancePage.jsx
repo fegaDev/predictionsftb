@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Bar,
   BarChart,
@@ -13,6 +14,7 @@ import {
 } from 'recharts';
 import { Badge } from '../../components/ui/badge.jsx';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card.jsx';
+import { useCompetitions } from '../../hooks/useCompetitions.js';
 import { useModelPerformance } from '../../hooks/useModelPerformance.js';
 import { useModels } from '../../hooks/useModels.js';
 import { usePredictionHistory } from '../../hooks/usePredictionHistory.js';
@@ -283,8 +285,114 @@ function BaselineComparison({ comparison, markets }) {
   );
 }
 
-function HistoryTable({ market }) {
-  const { phase, data, error, reload } = usePredictionHistory({ market, limit: 15 });
+function CompetitionBreakdown({ byCompetition }) {
+  if (!byCompetition || byCompetition.length === 0) return null;
+
+  const chartData = byCompetition
+    .filter((entry) => entry.markets.match_result && entry.baselineComparison)
+    .map((entry) => ({
+      label: entry.competition.name,
+      Modelo: entry.markets.match_result.brier,
+      'Línea base': entry.baselineComparison.brierBaseline,
+    }));
+
+  return (
+    <div className="flex flex-col gap-4">
+      <Card>
+        <CardHeader>
+          <CardTitle>Rendimiento por competición (1X2 frente a la línea base)</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3">
+          <p className="text-sm text-slate-600 dark:text-slate-300">
+            Comparación pareada por partido sobre los mismos partidos de cada liga. Δ = Brier de la
+            línea base menos Brier del modelo (positivo = el modelo es mejor); |t| &lt; 2 es
+            compatible con ruido.
+          </p>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <caption className="sr-only">Métricas 1X2 del modelo frente a la línea base por competición</caption>
+              <thead className="text-xs uppercase text-slate-500 dark:text-slate-400">
+                <tr>
+                  <th scope="col" className="py-2 pr-3 font-medium">Competición</th>
+                  <th scope="col" className="py-2 pr-3 font-medium">Partidos</th>
+                  <th scope="col" className="py-2 pr-3 font-medium">Cobertura</th>
+                  <th scope="col" className="py-2 pr-3 font-medium">Brier modelo</th>
+                  <th scope="col" className="py-2 pr-3 font-medium">Brier base</th>
+                  <th scope="col" className="py-2 pr-3 font-medium">Δ ± ee</th>
+                  <th scope="col" className="py-2 font-medium">t</th>
+                </tr>
+              </thead>
+              <tbody>
+                {byCompetition.map((entry) => {
+                  const comparison = entry.baselineComparison;
+                  return (
+                    <tr key={entry.competition.id} className="border-t border-slate-100 dark:border-slate-800">
+                      <th scope="row" className="py-2 pr-3 text-left font-medium">
+                        {entry.competition.name}
+                      </th>
+                      <td className="py-2 pr-3 font-mono tabular-nums">{entry.sample.matches}</td>
+                      <td className="py-2 pr-3 font-mono tabular-nums">{pct(entry.coverage.ratio)}</td>
+                      <td className="py-2 pr-3 font-mono tabular-nums">
+                        {num(entry.markets.match_result?.brier)}
+                      </td>
+                      <td className="py-2 pr-3 font-mono tabular-nums">{num(comparison?.brierBaseline)}</td>
+                      <td className="py-2 pr-3 font-mono tabular-nums">
+                        {comparison?.delta === null || comparison?.delta === undefined
+                          ? '—'
+                          : `${comparison.delta >= 0 ? '+' : ''}${comparison.delta.toFixed(4)} ± ${num(comparison.se, 4)}`}
+                      </td>
+                      <td className="py-2 font-mono tabular-nums">
+                        {comparison?.t === null || comparison?.t === undefined
+                          ? '—'
+                          : comparison.t.toFixed(2)}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </CardContent>
+      </Card>
+
+      {chartData.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Brier 1X2 por liga: modelo frente a línea base</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <figure aria-labelledby="ligas-titulo" className="m-0">
+              <figcaption id="ligas-titulo" className="sr-only">
+                Brier de 1X2 del modelo y de la línea base en cada competición
+              </figcaption>
+              <div style={{ height: 260 }}>
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={chartData} margin={{ top: 8, right: 8, bottom: 8, left: 0 }} accessibilityLayer>
+                    <CartesianGrid strokeDasharray="3 3" stroke="currentColor" opacity={0.15} />
+                    <XAxis dataKey="label" tick={{ fontSize: 12 }} />
+                    <YAxis tick={{ fontSize: 12 }} />
+                    <Tooltip formatter={(value) => num(value)} />
+                    <Legend />
+                    <Bar dataKey="Modelo" fill="#0ea5e9" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="Línea base" fill="#94a3b8" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </figure>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}
+
+function HistoryTable({ market, competitionId, modelVersionId }) {
+  const { phase, data, error, reload } = usePredictionHistory({
+    market,
+    competitionId,
+    modelVersionId,
+    limit: 15,
+  });
 
   return (
     <Card>
@@ -337,11 +445,15 @@ function HistoryTable({ market }) {
                 {data.data.map((row) => (
                   <tr key={row.id} className="border-t border-slate-100 dark:border-slate-800">
                     <td className="py-2 pr-3">
-                      <div className="font-medium">
+                      <Link
+                        to={`/partidos/${row.match.id}`}
+                        className="font-medium text-sky-700 hover:underline dark:text-sky-300"
+                      >
                         {row.match.homeTeam} vs {row.match.awayTeam}
-                      </div>
+                      </Link>
                       <div className="text-xs text-slate-500 dark:text-slate-400">
                         {formatDateTime(row.match.kickoffAt)}
+                        {row.competition ? ` · ${row.competition.name}` : ''}
                         {row.match.homeGoals !== null
                           ? ` · ${row.match.homeGoals}-${row.match.awayGoals}`
                           : ''}
@@ -378,8 +490,9 @@ function HistoryTable({ market }) {
 
 export function PerformancePage() {
   const models = useModels();
+  const competitions = useCompetitions();
   const [modelVersionId, setModelVersionId] = useState('');
-  const [filters, setFilters] = useState({ market: '', from: '', to: '' });
+  const [filters, setFilters] = useState({ market: '', from: '', to: '', competitionId: '' });
 
   useEffect(() => {
     if (modelVersionId || models.phase !== 'success') return;
@@ -400,14 +513,14 @@ export function PerformancePage() {
       <header>
         <h1 className="text-2xl font-bold">Rendimiento del modelo</h1>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-          Evaluación cronológica sobre predicciones congeladas. Las métricas se calculan solo con
-          datos sintéticos de demostración: sirven para auditar la metodología, no para concluir
-          que el modelo predice mejor que la línea base.
+          Evaluación cronológica sobre predicciones congeladas. Filtra por competición para ver el
+          resultado de cada liga por separado: una media global puede ocultar que el modelo solo
+          mejora en algunas. Las métricas no equivalen a una garantía de acierto futuro.
         </p>
       </header>
 
       <Card>
-        <form className="grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-4" onSubmit={(event) => event.preventDefault()}>
+        <form className="grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-5" onSubmit={(event) => event.preventDefault()}>
           <FilterField label="Versión de modelo" htmlFor="filtro-modelo">
             <select
               id="filtro-modelo"
@@ -441,7 +554,24 @@ export function PerformancePage() {
             </select>
           </FilterField>
 
-          <FilterField label="Desde (UTC)" htmlFor="filtro-desde">
+          <FilterField label="Competición" htmlFor="filtro-competicion">
+            <select
+              id="filtro-competicion"
+              value={filters.competitionId}
+              onChange={(event) => updateFilter('competitionId', event.target.value)}
+              className={inputClass}
+              disabled={competitions.phase !== 'success'}
+            >
+              <option value="">Todas</option>
+              {(competitions.data?.data ?? []).map((competition) => (
+                <option key={competition.id} value={competition.id}>
+                  {competition.name}
+                </option>
+              ))}
+            </select>
+          </FilterField>
+
+          <FilterField label="Desde (día local)" htmlFor="filtro-desde">
             <input
               id="filtro-desde"
               type="date"
@@ -451,7 +581,7 @@ export function PerformancePage() {
             />
           </FilterField>
 
-          <FilterField label="Hasta (UTC)" htmlFor="filtro-hasta">
+          <FilterField label="Hasta (día local)" htmlFor="filtro-hasta">
             <input
               id="filtro-hasta"
               type="date"
@@ -548,12 +678,18 @@ export function PerformancePage() {
 
           <MarketChart markets={performance.data.markets} />
 
+          <CompetitionBreakdown byCompetition={performance.data.byCompetition} />
+
           <BaselineComparison
             comparison={performance.data.baselineComparison}
             markets={performance.data.markets}
           />
 
-          <HistoryTable market={filters.market} />
+          <HistoryTable
+            market={filters.market}
+            competitionId={filters.competitionId}
+            modelVersionId={modelVersionId}
+          />
 
           <section aria-label="Limitaciones" className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
             <p className="font-medium">Cómo leer estas métricas</p>

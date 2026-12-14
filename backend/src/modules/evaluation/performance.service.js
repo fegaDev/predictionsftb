@@ -136,7 +136,11 @@ function getBaselineComparison(db, model, evaluatedRows) {
  * evaluadas. Solo se usan evaluaciones con `status = 'evaluated'`; los partidos
  * aplazados/cancelados se informan aparte como `void`.
  */
-export function getModelPerformance(db, modelVersionId, { market, from, to } = {}) {
+export function getModelPerformance(
+  db,
+  modelVersionId,
+  { market, from, to, competitionId } = {},
+) {
   const model = getModelVersion(db, modelVersionId);
   if (!model) return null;
 
@@ -155,6 +159,10 @@ export function getModelPerformance(db, modelVersionId, { market, from, to } = {
     conditions.push('m.kickoff_at < @to');
     params.to = to;
   }
+  if (competitionId) {
+    conditions.push('m.competition_id = @competitionId');
+    params.competitionId = competitionId;
+  }
 
   const rows = db
     .prepare(
@@ -168,9 +176,12 @@ export function getModelPerformance(db, modelVersionId, { market, from, to } = {
          e.won,
          e.brier,
          e.log_loss,
-         m.kickoff_at
+         m.kickoff_at,
+         c.id AS competition_id,
+         c.name AS competition_name
        FROM predictions p
        JOIN matches m ON m.id = p.match_id
+       JOIN competitions c ON c.id = m.competition_id
        JOIN prediction_evaluations e ON e.prediction_id = p.id
        WHERE ${conditions.join(' AND ')}
        ORDER BY m.kickoff_at ASC, p.market ASC, p.selection ASC`,
@@ -207,6 +218,10 @@ export function getModelPerformance(db, modelVersionId, { market, from, to } = {
     finishedConditions.push('m.kickoff_at < @to');
     finishedParams.to = to;
   }
+  if (competitionId) {
+    finishedConditions.push('m.competition_id = @competitionId');
+    finishedParams.competitionId = competitionId;
+  }
 
   const { total: finishedMatches } = db
     .prepare(
@@ -233,6 +248,7 @@ export function getModelPerformance(db, modelVersionId, { market, from, to } = {
         'Un partido sin histórico suficiente se abstiene y baja la cobertura.',
     },
     markets,
+    byCompetition: buildCompetitionBreakdown(db, evaluated, { from, to }),
     overall: {
       metric: 'mean-binary-selection',
       brier: mean(evaluated.map((row) => row.brier)),
@@ -242,10 +258,152 @@ export function getModelPerformance(db, modelVersionId, { market, from, to } = {
     calibration: buildCalibration(evaluated),
     baselineComparison: getBaselineComparison(db, model, evaluated),
     limitations: [
-      'Métricas calculadas solo con datos sintéticos; no equivalen a validación con datos reales.',
+      'Las métricas corresponden a los partidos, el periodo y la competición filtrados; no se generalizan a otras ligas o temporadas.',
       'Muestras pequeñas: interpretar con cautela y no comparar modelos por una sola métrica.',
       'La precisión (accuracy) no mide calibración ni rentabilidad.',
       'Los partidos aplazados o cancelados se excluyen como void, no como fallos.',
     ],
   };
+}
+
+/** Suma el Brier de las tres selecciones de 1X2 por partido. */
+function brierByMatch(rows) {
+  const map = new Map();
+  for (const row of rows) {
+    if (row.market !== 'match_result') continue;
+    map.set(row.match_id, (map.get(row.match_id) ?? 0) + row.brier);
+  }
+  return map;
+}
+
+function pairedDifference(rowsModel, rowsBaseline) {
+  const model = brierByMatch(rowsModel);
+  const baseline = brierByMatch(rowsBaseline);
+  const shared = [...model.keys()].filter((matchId) => baseline.has(matchId));
+  if (shared.length < 2) {
+    return { matches: shared.length, brierModel: null, brierBaseline: null, delta: null, se: null, t: null };
+  }
+
+  // Positivo = el modelo tiene menos Brier que la línea base (mejor).
+  const diffs = shared.map((matchId) => baseline.get(matchId) - model.get(matchId));
+  const meanDiff = mean(diffs);
+  const variance = mean(diffs.map((value) => (value - meanDiff) ** 2)) * (shared.length / (shared.length - 1));
+  const se = Math.sqrt(variance / shared.length);
+
+  return {
+    matches: shared.length,
+    brierModel: mean(shared.map((matchId) => model.get(matchId))),
+    brierBaseline: mean(shared.map((matchId) => baseline.get(matchId))),
+    delta: meanDiff,
+    se,
+    t: se === 0 ? null : meanDiff / se,
+  };
+}
+
+/**
+ * Desglose por competición de las predicciones evaluadas, con la comparación
+ * frente a la línea base en 1X2 sobre los mismos partidos de cada liga.
+ */
+function buildCompetitionBreakdown(db, evaluated, { from, to }) {
+  if (evaluated.length === 0) return [];
+
+  const groups = new Map();
+  for (const row of evaluated) {
+    if (!groups.has(row.competition_id)) {
+      groups.set(row.competition_id, {
+        competition: { id: row.competition_id, name: row.competition_name },
+        rows: [],
+      });
+    }
+    groups.get(row.competition_id).rows.push(row);
+  }
+
+  const finishedConditions = [
+    "m.status = 'finished'",
+    'm.home_goals IS NOT NULL',
+    'm.away_goals IS NOT NULL',
+  ];
+  const finishedParams = {};
+  if (from) {
+    finishedConditions.push('m.kickoff_at >= @from');
+    finishedParams.from = from;
+  }
+  if (to) {
+    finishedConditions.push('m.kickoff_at < @to');
+    finishedParams.to = to;
+  }
+
+  const finishedByCompetition = new Map(
+    db
+      .prepare(
+        `SELECT m.competition_id AS id, COUNT(*) AS total
+         FROM matches m
+         WHERE ${finishedConditions.join(' AND ')}
+         GROUP BY m.competition_id`,
+      )
+      .all(finishedParams)
+      .map((row) => [row.id, row.total]),
+  );
+
+  const matchIds = [...new Set(evaluated.map((row) => row.match_id))];
+  const placeholders = matchIds.map(() => '?').join(', ');
+  const baselineRows = db
+    .prepare(
+      `SELECT p.match_id, p.market, p.selection, p.probability,
+              e.outcome, e.won, e.brier, e.log_loss, m.competition_id
+       FROM predictions p
+       JOIN prediction_evaluations e ON e.prediction_id = p.id
+       JOIN model_versions mv ON mv.id = p.model_version_id
+       JOIN matches m ON m.id = p.match_id
+       WHERE mv.model_id = ?
+         AND e.status = 'evaluated'
+         AND p.match_id IN (${placeholders})`,
+    )
+    .all(BASELINE_MODEL.id, ...matchIds);
+
+  const baselineByCompetition = new Map();
+  for (const row of baselineRows) {
+    if (!baselineByCompetition.has(row.competition_id)) {
+      baselineByCompetition.set(row.competition_id, []);
+    }
+    baselineByCompetition.get(row.competition_id).push(row);
+  }
+
+  return [...groups.values()]
+    .map(({ competition, rows }) => {
+      const byMarket = new Map();
+      for (const row of rows) {
+        if (!byMarket.has(row.market)) byMarket.set(row.market, []);
+        byMarket.get(row.market).push(row);
+      }
+      const markets = {};
+      for (const [marketName, marketRows] of byMarket) {
+        markets[marketName] = aggregateMarket(marketName, marketRows);
+      }
+
+      const evaluatedMatches = new Set(rows.map((row) => row.match_id)).size;
+      const finished = finishedByCompetition.get(competition.id) ?? 0;
+      const baseRows = baselineByCompetition.get(competition.id) ?? [];
+
+      return {
+        competition,
+        sample: {
+          selections: rows.length,
+          matches: evaluatedMatches,
+        },
+        coverage: {
+          evaluatedMatches,
+          finishedMatches: finished,
+          ratio: finished === 0 ? null : evaluatedMatches / finished,
+        },
+        overall: {
+          brier: mean(rows.map((row) => row.brier)),
+          logLoss: mean(rows.map((row) => row.log_loss)),
+          accuracy: mean(rows.map((row) => row.won)),
+        },
+        markets,
+        baselineComparison: baseRows.length > 0 ? pairedDifference(rows, baseRows) : null,
+      };
+    })
+    .sort((a, b) => a.competition.name.localeCompare(b.competition.name));
 }

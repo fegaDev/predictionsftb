@@ -59,7 +59,12 @@ Implementación: `backend/src/providers/football-data/`.
 - La clave autentica correctamente (`GET /v4/competitions/PL` → 200).
 - El plan gratuito permite consultar **temporadas anteriores**: se ingestaron
   2024/25, 2025/26 y 2026/27 de Premier League (380 partidos por temporada,
-  1 140 en total), con 909 finalizados.
+  1 140 en total), con 909 finalizados. Después se amplió la ingesta a LaLiga
+  (`PD`, 921 finalizados) y Serie A (`SA`, 908 finalizados) de las mismas
+  temporadas: 3 420 partidos y 2 738 finalizados en total (ver
+  `docs/MODEL_CARD.md` 10.4). La ingesta sigue siendo manual (CLI); no hay
+  refresco programado, así que la UI avisa si la última actualización supera
+  una semana.
 - Backtest walk-forward: 851 partidos evaluables (cobertura 93.6 % sobre los
   finalizados) y 9 646 predicciones congeladas. El detalle de métricas está en
   `docs/MODEL_CARD.md` (sección 10.2).

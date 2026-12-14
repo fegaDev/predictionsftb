@@ -1,7 +1,8 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { env } from '../../config/env.js';
 import { notFound } from '../../lib/http-error.js';
-import { isValidDateOnly } from '../../lib/dates.js';
+import { isValidDateOnly, zonedDayRangeUtc } from '../../lib/dates.js';
 import { parseWith } from '../../middleware/validate.js';
 import { getModelVersion, listModelVersions } from './model-versions.repository.js';
 import { getModelPerformance } from '../evaluation/performance.service.js';
@@ -14,9 +15,10 @@ const performanceQuerySchema = z.object({
     .optional(),
   from: z.string().refine(isValidDateOnly, 'Formato esperado YYYY-MM-DD').optional(),
   to: z.string().refine(isValidDateOnly, 'Formato esperado YYYY-MM-DD').optional(),
+  competitionId: z.coerce.number().int().positive().optional(),
 });
 
-export function modelsRouter({ db }) {
+export function modelsRouter({ db, timeZone = env.DISPLAY_TIMEZONE }) {
   const router = Router();
 
   router.get('/', (req, res) => {
@@ -31,7 +33,16 @@ export function modelsRouter({ db }) {
       throw notFound('MODEL_NOT_FOUND', `No existe la versión de modelo ${id}`);
     }
 
-    const performance = getModelPerformance(db, id, query);
+    // `from`/`to` son días locales en la zona de presentación: se traducen a
+    // instantes UTC para comparar contra `kickoff_at` (guardado en UTC).
+    const range = {
+      market: query.market,
+      competitionId: query.competitionId,
+      from: query.from ? zonedDayRangeUtc(query.from, timeZone).startUtc : undefined,
+      to: query.to ? zonedDayRangeUtc(query.to, timeZone).endUtc : undefined,
+    };
+
+    const performance = getModelPerformance(db, id, range);
     res.json({ data: performance });
   });
 

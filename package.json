@@ -18,6 +18,7 @@
     "test": "npm run test -w backend",
     "lint": "npm run lint -w backend && npm run lint -w frontend",
     "migrate": "npm run migrate -w backend",
+    "db:backup": "npm run db:backup -w backend",
     "ingest:synthetic": "npm run ingest:synthetic -w backend",
     "seed": "npm run seed -w backend",
     "freeze": "npm run freeze -w backend",
