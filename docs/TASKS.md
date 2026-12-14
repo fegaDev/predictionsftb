@@ -43,9 +43,10 @@ Detalle técnico en [`ARCHITECTURE.md`](ARCHITECTURE.md); reglas de trabajo en
       reales ni datos reales.
 - [x] Adaptador football-data.org preparado y elegido para el MVP (cliente,
       mapeo, limitador, CLI y pruebas).
-- [x] Primera ingesta real (Premier League 2026/27, 380 partidos) en base
-      separada `sports-real.db`, backtest walk-forward (109 evaluables) y
-      corrección del prefijo `/v4`. Pendiente: licencia, más temporadas y ligas.
+- [x] Ingesta real de tres temporadas de Premier League (2024/25, 2025/26,
+      2026/27: 1 140 partidos, 909 finalizados) en base separada
+      `sports-real.db`, backtest walk-forward (851 evaluables) y corrección del
+      prefijo `/v4`. Pendiente: más ligas y ajuste de calibración.
 - [x] Commit de la fase 2.
 
 ## Fase 3 — Motor base y Poisson

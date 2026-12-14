@@ -78,9 +78,14 @@ mezclar fuentes:
 ```bash
 # PowerShell (Windows)
 $env:DATABASE_URL="./data/sports-real.db"
-$env:FOOTBALL_DATA_SEASON="2026"
-npm run ingest:football-data -w backend
-npm run backtest; npm run evaluate      # backtest walk-forward solo con reales
+
+# El plan gratuito permite consultar temporadas anteriores: repite por temporada.
+foreach ($season in 2024, 2025, 2026) {
+  $env:FOOTBALL_DATA_SEASON = "$season"
+  npm run ingest:football-data -w backend
+}
+
+npm run backtest; npm run evaluate      # walk-forward solo con datos reales
 npm run dev:backend                     # la API sirve esa base
 ```
 

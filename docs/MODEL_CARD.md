@@ -197,34 +197,71 @@ usa la tasa de acierto como medida de calidad.
 ventanas cronológicas; considerar Dixon-Coles u otros ajustes solo si mejoran de
 forma sostenida y calibrada.
 
-## 10.2 Primera evaluación con datos reales (2026-12-14)
+## 10.2 Evaluación con datos reales (2026-12-14)
 
-Fuente: **football-data.org**, Premier League 2026/27, temporada en curso.
-Ingesta real: 380 partidos programados o jugados, 20 equipos. Base de datos
-separada de los sintéticos (`backend/data/sports-real.db`).
+Fuente: **football-data.org** (plan gratuito), Premier League, temporadas
+2024/25, 2025/26 y 2026/27. Base separada de los sintéticos
+(`backend/data/sports-real.db`). El plan gratuito permitió consultar también
+temporadas anteriores, así que el walk-forward cubre tres campañas completas o
+en curso.
 
 | Dato | Valor |
 | --- | --- |
-| Partidos finalizados | 149 |
-| Partidos con predicción evaluada | 109 (cobertura 73.2 %) |
-| Abtenciones | 40 (histórico insuficiente al inicio de temporada) |
-| Predicciones congeladas | 1 417 |
+| Partidos ingestados | 1 140 (380 por temporada) |
+| Partidos finalizados | 909 |
+| Partidos con predicción evaluada | 851 (cobertura 93.6 %) |
+| Abtenciones | 58 (histórico insuficiente al inicio de cada temporada) |
+| Predicciones congeladas | 9 646 |
 
 | Mercado | Brier | Log loss | Acierto |
 | --- | --- | --- | --- |
-| 1X2 (Poisson) | 0.648 | 1.878 | 44.0 % |
-| 1X2 (línea base) | 0.660 | 1.895 | 41.3 % |
-| Doble oportunidad | 0.216 | 0.626 | 66.7 % |
-| Más/menos 2.5 | 0.548 | 1.494 | 52.3 % |
-| Ambos marcan | 0.554 | 1.505 | 47.7 % |
+| 1X2 (Poisson) | 0.625 | 1.818 | 47.4 % |
+| 1X2 (línea base) | 0.660 | 1.894 | 40.2 % |
+| Doble oportunidad | 0.208 | 0.606 | 66.7 % |
+| Más/menos 2.5 | 0.507 | 1.404 | 54.1 % |
+| Ambos marcan | 0.510 | 1.409 | 53.1 % |
 
-**Interpretación honesta:** con 109 partidos el Poisson mejora a la línea base en
-Brier (0.648 frente a 0.660) y log loss (1.878 frente a 1.895). La mejora es
-**pequeña y no concluyente**: la muestra es de media temporada, la comparación es
-sobre un único mercado y no se ha calculado significancia. No se afirma que el
-modelo tenga ventaja sostenida hasta repetir el ejercicio con varias temporadas y
-distintas ligas. La cobertura del 73 % refleja las abstenciones iniciales, no
-fallos de evaluación.
+Estabilidad por temporada (1X2 del Poisson, misma definición que el servicio):
+
+| Temporada | Partidos | Brier | Acierto |
+| --- | --- | --- | --- |
+| 2024/25 | 340 | 0.613 | 50.0 % |
+| 2025/26 | 369 | 0.629 | 46.1 % |
+| 2026/27 | 142 | 0.645 | 44.4 % |
+
+Calibración 1X2 (probabilidad media frente a frecuencia observada):
+
+| Rango | Predicho | Observado | Selecciones |
+| --- | --- | --- | --- |
+| 0.1–0.2 | 0.161 | 0.197 | 340 |
+| 0.2–0.3 | 0.249 | 0.289 | 1 261 |
+| 0.3–0.4 | 0.355 | 0.404 | 1 065 |
+| 0.4–0.5 | 0.452 | 0.472 | 1 555 |
+| 0.5–0.6 | 0.548 | 0.528 | 1 555 |
+| 0.6–0.7 | 0.645 | 0.596 | 1 065 |
+| 0.7–0.8 | 0.751 | 0.711 | 1 261 |
+| 0.8–0.9 | 0.839 | 0.803 | 340 |
+
+**Interpretación honesta:**
+
+- Con 851 partidos el Poisson supera a la línea base en Brier (0.625 frente a
+  0.660) y log loss (1.818 frente a 1.894) sobre el mismo conjunto de partidos.
+  La ventaja es mayor que con media temporada, pero sigue sin prueba de
+  significancia y con una sola liga.
+- El rendimiento **se degrada ligeramente** con el tiempo (0.613 → 0.629 → 0.645)
+  y la precisión baja del 50 % al 44 %. No se afirma estabilidad; puede reflejar
+  cambios de plantilla, el inicio de temporada o la menor muestra de 2026/27.
+- La calibración muestra un patrón en **S**: el modelo infravalora las
+  probabilidades bajas (0.16 predicho frente a 0.20 observado) y sobrevalora las
+  altas (0.75 frente a 0.71). Un ajuste de calibración (temperatura o
+  encogimiento) es la siguiente mejora candidata, siempre validado fuera de
+  muestra.
+- La cobertura del 93.6 % se explica por las 58 abstenciones al inicio de cada
+  temporada, no por fallos de evaluación.
+- Todo esto corresponde a una única competición; no se generaliza a otras ligas
+  ni mercados sin repetir el ejercicio.
+
+## 11. Condiciones de uso
 
 ## 11. Condiciones de uso
 

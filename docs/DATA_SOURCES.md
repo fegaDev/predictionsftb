@@ -54,15 +54,20 @@ Implementación: `backend/src/providers/football-data/`.
   proveedor sin exponer la clave.
 - **Comando:** `npm run ingest:football-data -w backend`.
 
-**Verificado el 2026-12-14 (clave real, solo lectura):**
+**Verificado el 2026-12-14 (clave real, plan gratuito):**
 
 - La clave autentica correctamente (`GET /v4/competitions/PL` → 200).
-- Ingesta de Premier League 2026/27: 380 partidos y 20 equipos, con 149
-  finalizados en la base.
-- Backtest walk-forward: 109 partidos evaluables (cobertura 73.2 % sobre los
-  finalizados) y 1 417 predicciones congeladas.
+- El plan gratuito permite consultar **temporadas anteriores**: se ingestaron
+  2024/25, 2025/26 y 2026/27 de Premier League (380 partidos por temporada,
+  1 140 en total), con 909 finalizados.
+- Backtest walk-forward: 851 partidos evaluables (cobertura 93.6 % sobre los
+  finalizados) y 9 646 predicciones congeladas. El detalle de métricas está en
+  `docs/MODEL_CARD.md` (sección 10.2).
 - El prefijo `/v4` de la URL base se conserva; se corrigió un fallo que lo
   descartaba y devolvía 404.
+- Comandos usados (PowerShell):
+  `$env:DATABASE_URL="./data/sports-real.db"; $env:FOOTBALL_DATA_SEASON="2025"; npm run ingest:football-data -w backend`
+  (repetir con 2024 y 2026).
 
 **Buenas prácticas al ingerir datos reales:**
 

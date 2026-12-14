@@ -313,6 +313,19 @@ alternativas descartadas. No duplicar contenido de `AGENTS.md`.
 - **Consecuencia:** las pruebas ahora comparan la URL completa, incluido el
   prefijo de la base.
 
+### D-038 · Backtest real con tres temporadas en el plan gratuito
+- **Decisión:** usar las temporadas 2024/25, 2025/26 y 2026/27 de Premier League
+  como conjunto real de evaluación (1 140 partidos, 909 finalizados), todo en la
+  base `sports-real.db`.
+- **Motivo:** el plan gratuito sí devuelve temporadas anteriores; con una sola
+  media temporada (109 partidos evaluables) cualquier comparación con la línea
+  base era anecdótica. Con 851 partidos la cobertura sube al 93.6 %.
+- **Resultado:** 1X2 Brier 0.625 frente a 0.660 de la línea base, con degradación
+  suave por temporada (0.613 → 0.629 → 0.645). Se documenta sin afirmar
+  significancia ni estabilidad.
+- **Consecuencia:** la comparación sigue limitada a una liga y a mercados
+  derivados del mismo modelo de goles.
+
 ---
 
 ## Pendiente de decidir
