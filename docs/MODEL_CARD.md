@@ -318,7 +318,70 @@ sin pesos activos: el modelo sigue en `0.1.0` y las predicciones congeladas son
 válidas. El sesgo de empates apunta a la independencia de los goles como causa
 estructural: si se quiere seguir, el candidato con fundamento es Dixon-Coles
 (con validación fuera de muestra) o añadir ligas antes que más capas de
-calibración.
+calibración. Ambas cosas se hicieron a continuación (sección 10.4).
+
+## 10.4 Ampliación a tres ligas y Dixon-Coles (2026-12-14)
+
+### 10.4.1 Datos: tres temporadas y tres competiciones
+
+Se ingirieron Premier League (`PL`), LaLiga (`PD`) y Serie A (`SA`) para las
+temporadas 2024/25, 2025/26 y 2026/27 en `sports-real.db`:
+
+| Competición | Partidos | Finalizados |
+| --- | --- | --- |
+| Premier League | 1 140 | 909 |
+| LaLiga | 1 140 | 921 |
+| Serie A | 1 140 | 908 |
+| **Total** | **3 420** | **2 738** |
+
+Backtest walk-forward: 25 620 probabilidades congeladas de 2 738 partidos
+(176 sin histórico suficiente al inicio). Evaluación con la ventana de prueba
+2025-07-01 → 2027-07-01 (1 543 partidos evaluados):
+
+| Competición | n | Brier 1X2 línea base | Brier 1X2 Poisson 0.1.0 | Δ ± ee | t |
+| --- | --- | --- | --- | --- | --- |
+| Premier League | 511 | 0.6604 | 0.6337 | −0.0267 ± 0.0107 | −2.51 |
+| LaLiga | 519 | 0.6413 | 0.5835 | −0.0578 ± 0.0117 | −4.95 |
+| Serie A | 513 | 0.6534 | 0.5890 | −0.0645 ± 0.0125 | −5.15 |
+| **Conjunto** | **1 543** | **0.6517** | **0.6019** | **−0.0497 ± 0.0067** | **−7.39** |
+
+El modelo supera a la línea base en las tres ligas por separado (|t| > 2), lo que
+da algo de solidez frente a la anterior evidencia de una sola competición.
+
+### 10.4.2 Dixon-Coles (dependencia en marcadores bajos)
+
+Se añadió `applyDixonColes` (factores τ sobre 0-0, 1-0, 0-1 y 1-1 y
+renormalización) y `npm run fit:rho`, que ajusta `rho` minimizando el log loss
+de 1X2 en la ventana de entrenamiento. Resultado del ajuste:
+
+| Entrenamiento | Partidos | ρ ajustado | Brier 1X2 en entrenamiento (0 → ρ) |
+| --- | --- | --- | --- |
+| 2024/25 | 1 019 | −0.035 | 0.6060 → 0.6059 |
+| 2025/26 | 1 107 | −0.045 | — |
+
+Se congeló como versión `0.2.0` (`MODEL.rho = -0.035`) y se comparó con
+`0.1.0` en los mismos partidos de prueba con `npm run compare-models`:
+
+| Mercado | n | Brier 0.1.0 | Brier 0.2.0 | Δ ± ee | t |
+| --- | --- | --- | --- | --- | --- |
+| 1X2 | 1 543 | 0.6019 | 0.6009 | −0.0010 ± 0.0017 | −0.62 |
+| Doble oportunidad | 1 543 | 0.2006 | 0.2003 | −0.0003 ± 0.0006 | −0.62 |
+| Over/under 2.5 | 1 543 | 0.5082 | 0.5054 | −0.0028 ± 0.0018 | −1.59 |
+| Ambos marcan | 1 543 | 0.5075 | 0.5043 | −0.0032 ± 0.0014 | −2.28 |
+
+Por liga, el 1X2 apenas cambia: Premier −0.0034 (t = −0.69), LaLiga 0.0000
+(t = 0.02), Serie A +0.0003 (t = 0.69). El único efecto con |t| > 2 es una
+mejora mínima en ambos marcan, mercado que no es el foco del modelo.
+
+**Decisión:** no se adopta. `rho` es pequeño y estable (−0.035 / −0.045), pero la
+mejora en 1X2 es indistinguible de ruido y no aparece en dos de las tres ligas.
+`MODEL.rho = 0` y la versión sigue en `0.1.0`; las predicciones congeladas no
+cambian. `applyDixonColes`, `fit:rho` y `compare-models` quedan disponibles para
+repetir el experimento con más datos o con un ajuste por liga.
+
+**Lectura:** ni la calibración post-hoc ni Dixon-Coles con un `rho` global
+mueven de forma fiable el 1X2. La ventaja del modelo frente a la línea base es
+clara; las mejoras finas necesitan más datos antes de justificar cambios.
 
 ## 11. Condiciones de uso
 

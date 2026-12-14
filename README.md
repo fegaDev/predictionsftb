@@ -58,6 +58,11 @@ npm run calibrate # prueba calibración (exponente o pesos) fuera de muestra
 # p. ej. npm run calibrate -w backend -- --method=selection
 #        --train-from=2024-07-01 --train-to=2025-07-01
 #        --test-from=2025-07-01 --test-to=2027-07-01
+npm run fit:rho   # ajusta rho de Dixon-Coles con una ventana de entrenamiento
+# Comparar dos versiones congeladas por partido (desde backend/):
+# node src/modules/evaluation/compare-cli.js \
+#   --model-a=poisson-1x2@0.1.0 --model-b=poisson-1x2@0.2.0 \
+#   --from=2025-07-01 --to=2027-07-01 [--competition=1]
 ```
 
 ### Datos reales con football-data.org (recomendado)

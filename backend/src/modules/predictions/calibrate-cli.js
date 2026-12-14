@@ -163,14 +163,14 @@ if (args.method === 'selection') {
   label =
     `calibrado (local=${weights.home.toFixed(2)} empate=${weights.draw.toFixed(2)} ` +
     `visitante=${weights.away.toFixed(2)})`;
-  transform = (matrix) => applyOutcomeWeights(matrix, weights);
+  transform = (sample) => applyOutcomeWeights(sample.matrix, weights);
 } else {
   const fitted = fitExponent(train);
   console.log(`Exponente ajustado (solo entrenamiento): ${fitted.exponent}`);
   console.log(`Log loss 1X2 en entrenamiento: ${format(fitted.logLoss)}`);
   evaluate = (samples) => evaluateCalibration(samples, fitted.exponent);
   label = `calibrado (${fitted.exponent})`;
-  transform = (matrix) => applyExponent(matrix, fitted.exponent);
+  transform = (sample) => applyExponent(sample.matrix, fitted.exponent);
 }
 console.log('');
 
@@ -183,7 +183,7 @@ console.log('PRUEBA (fuera de muestra, es lo que cuenta):');
 printMetrics('sin calibrar', evaluateCalibration(test, 1));
 printMetrics(label, evaluate(test));
 
-const paired = pairedBrierTest(test, (matrix) => matrix, transform);
+const paired = pairedBrierTest(test, (sample) => sample.matrix, transform);
 if (paired.meanDiff !== null) {
   console.log('');
   console.log(

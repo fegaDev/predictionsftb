@@ -20,6 +20,11 @@ export const MODEL = {
   /** Masa de probabilidad truncada a partir de la cual se emite un aviso. */
   truncationWarnThreshold: 0.01,
   /**
+   * Parámetro de dependencia de Dixon-Coles (ver `applyDixonColes`). 0 = sin
+   * corrección. Se ajusta con `npm run fit:rho` y se valida fuera de muestra.
+   */
+  rho: 0,
+  /**
    * Exponente de calibración sobre la matriz de marcadores (ver
    * `applyExponent` en poisson.js). 1 = sin calibrar. Se ajusta fuera de
    * muestra con `npm run calibrate` y se documenta en docs/MODEL_CARD.md.

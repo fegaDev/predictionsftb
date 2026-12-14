@@ -2,6 +2,7 @@ import { frequencyBaseline } from './baseline.js';
 import { MODEL } from './model.config.js';
 import { estimateParameters, predictLambdas } from './parameters.js';
 import {
+  applyDixonColes,
   applyExponent,
   buildScoreMatrix,
   deriveMarkets,
@@ -122,9 +123,15 @@ export function getMatchPredictions(
     maxGoals: MODEL.maxGoals,
   });
 
-  // La calibración actúa sobre la matriz completa para que los mercados
-  // derivados sigan siendo coherentes. Con exponente 1 no cambia nada.
-  const scoreMatrix = applyExponent(distribution.matrix, MODEL.calibrationExponent);
+  // Corrección estructural de Dixon-Coles (dependencia en marcadores bajos)
+  // y, después, calibración post-hoc opcional. Ambos están desactivados por
+  // defecto: rho = 0 y calibrationExponent = 1.
+  const adjustedMatrix = applyDixonColes(distribution.matrix, {
+    lambdaHome: lambdas.lambdaHome,
+    lambdaAway: lambdas.lambdaAway,
+    rho: MODEL.rho,
+  });
+  const scoreMatrix = applyExponent(adjustedMatrix, MODEL.calibrationExponent);
 
   const markets = deriveMarkets(scoreMatrix);
   const baseline = frequencyBaseline(history);
@@ -164,6 +171,7 @@ export function getMatchPredictions(
       maxGoals: distribution.maxGoals,
       truncationMass: distribution.truncationMass,
       calibrationExponent: MODEL.calibrationExponent,
+      rho: MODEL.rho,
     },
     // Solo para validación interna (CLI de calibración); no se expone en la API.
     // Es la matriz base sin calibrar, para poder ajustar el exponente.

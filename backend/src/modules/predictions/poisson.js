@@ -113,6 +113,55 @@ export function applyOutcomeWeights(matrix, weights) {
   return weighted.map((row) => row.map((value) => value / mass));
 }
 
+/**
+ * Corrección Dixon-Coles: ajusta la dependencia entre los goles de ambos equipos
+ * en los marcadores bajos (0-0, 1-0, 0-1, 1-1), que un Poisson independiente
+ * infravalora. `rho` es el parámetro de dependencia; `rho = 0` devuelve la
+ * matriz sin cambios. Tras aplicar los factores se renormaliza la matriz.
+ *
+ * Referencia: Dixon & Coles (1997). El factor τ se aplica solo a esas cuatro
+ * celdas; el resto de la distribución queda igual salvo la normalización.
+ */
+export function applyDixonColes(matrix, { lambdaHome, lambdaAway, rho } = {}) {
+  if (typeof rho !== 'number' || !Number.isFinite(rho)) {
+    throw new Error('El parámetro rho de Dixon-Coles debe ser un número finito');
+  }
+  if (
+    typeof lambdaHome !== 'number' ||
+    typeof lambdaAway !== 'number' ||
+    !(lambdaHome > 0) ||
+    !(lambdaAway > 0)
+  ) {
+    throw new Error('Dixon-Coles necesita goles esperados positivos');
+  }
+  if (rho === 0) return matrix;
+
+  const factors = {
+    '0,0': 1 - lambdaHome * lambdaAway * rho,
+    '0,1': 1 + lambdaHome * rho,
+    '1,0': 1 + lambdaAway * rho,
+    '1,1': 1 - rho,
+  };
+
+  for (const [key, factor] of Object.entries(factors)) {
+    if (!(factor > 0)) {
+      throw new Error(`rho = ${rho} produce una probabilidad negativa en la celda ${key}`);
+    }
+  }
+
+  let mass = 0;
+  const adjusted = matrix.map((row, homeGoals) =>
+    row.map((probability, awayGoals) => {
+      const factor = factors[`${homeGoals},${awayGoals}`] ?? 1;
+      const value = probability * factor;
+      mass += value;
+      return value;
+    }),
+  );
+
+  return adjusted.map((row) => row.map((value) => value / mass));
+}
+
 /** Deriva los mercados del MVP a partir de la matriz de marcadores. */export function deriveMarkets(matrix) {
   let home = 0;
   let draw = 0;

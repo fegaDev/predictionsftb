@@ -168,7 +168,8 @@ describe('calibración por selección (pesos por resultado)', () => {
 describe('test pareado de Brier', () => {
   it('da diferencia cero con la misma transformación', () => {
     const samples = overconfidentSamples(20);
-    const result = pairedBrierTest(samples, (m) => m, (m) => m);
+    const identity = (sample) => sample.matrix;
+    const result = pairedBrierTest(samples, identity, identity);
 
     expect(result.n).toBe(20);
     expect(result.meanDiff).toBe(0);
@@ -180,8 +181,8 @@ describe('test pareado de Brier', () => {
     const samples = overconfidentSamples(40);
     const result = pairedBrierTest(
       samples,
-      (m) => m,
-      (m) => applyOutcomeWeights(m, { home: 0.6, draw: 1, away: 2.5 }),
+      (sample) => sample.matrix,
+      (sample) => applyOutcomeWeights(sample.matrix, { home: 0.6, draw: 1, away: 2.5 }),
     );
 
     expect(result.meanDiff).toBeLessThan(0);

@@ -359,6 +359,19 @@ alternativas descartadas. No duplicar contenido de `AGENTS.md`.
 - **Siguiente hipótesis:** el sesgo de empates apunta a la independencia de los
   goles; el candidato con fundamento es Dixon-Coles, no más calibración post-hoc.
 
+### D-041 · Tres ligas y Dixon-Coles: dados por buenos y descartados
+- **Decisión:** ampliar la base real a Premier League, LaLiga y Serie A
+  (3 420 partidos, 2 738 finalizados) y probar Dixon-Coles como versión `0.2.0`
+  con `rho = -0.035`. No se adopta: `MODEL` sigue en `0.1.0` con `rho = 0`.
+- **Motivo:** con una liga las conclusiones eran frágiles. El modelo supera a la
+  línea base en las tres ligas por separado (t = −2.51, −4.95, −5.15 en 1X2).
+- **Resultado de Dixon-Coles:** `rho` estable (−0.035 con 2024/25, −0.045 con
+  2025/26), pero ΔBrier 1X2 = −0.0010 ± 0.0017 (t = −0.62); en LaLiga y Serie A
+  el efecto es ~0. Solo ambos marcan alcanza |t| = 2.28 con una mejora de 0.003.
+- **Consecuencia:** se conservan `applyDixonColes`, `fit:rho` y el nuevo
+  `compare-models` (comparación pareada por partido entre versiones). Cualquier
+  cambio futuro de modelo debe superar ese test antes de congelar versión.
+
 ---
 
 ## Pendiente de decidir

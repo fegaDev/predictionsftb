@@ -49,7 +49,12 @@ Detalle técnico en [`ARCHITECTURE.md`](ARCHITECTURE.md); reglas de trabajo en
       prefijo `/v4`.
 - [x] Calibración probada fuera de muestra: exponente global y pesos por
       selección, ambos descartados (t pareado ≈ -0,6 y -1,1). Comando
-      `npm run calibrate` disponible. Próximo candidato: Dixon-Coles o más ligas.
+      `npm run calibrate` disponible.
+- [x] Base real ampliada a Premier League, LaLiga y Serie A (3 420 partidos,
+      2 738 finalizados). El modelo supera a la línea base en las tres ligas.
+- [x] Dixon-Coles implementado (`applyDixonColes`, `npm run fit:rho`, versión
+      0.2.0 de prueba) y descartado con test pareado (1X2 t = -0.62). Comando
+      `npm run compare-models` añadido para comparar versiones por partido.
 - [x] Commit de la fase 2.
 
 ## Fase 3 — Motor base y Poisson

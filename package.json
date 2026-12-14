@@ -24,6 +24,8 @@
     "backtest": "npm run backtest -w backend",
     "evaluate": "npm run evaluate -w backend",
     "calibrate": "npm run calibrate -w backend",
+    "fit:rho": "npm run fit:rho -w backend",
+    "compare-models": "npm run compare-models -w backend",
     "demo:prepare": "npm run seed && npm run backtest && npm run freeze && npm run evaluate"
   }
 }

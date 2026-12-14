@@ -85,7 +85,7 @@ function evaluateWithTransform(samples, transform) {
   };
 
   for (const sample of samples) {
-    const markets = deriveMarkets(transform(sample.matrix));
+    const markets = deriveMarkets(transform(sample));
     const result = outcomeOf(sample.homeGoals, sample.awayGoals);
     const totalGoals = sample.homeGoals + sample.awayGoals;
 
@@ -138,11 +138,16 @@ export function fitExponent(samples, { min = 0.5, max = 1.5, step = 0.01 } = {})
 }
 
 export function evaluateCalibration(samples, exponent) {
-  return evaluateWithTransform(samples, (matrix) => applyExponent(matrix, exponent));
+  return evaluateWithTransform(samples, (sample) => applyExponent(sample.matrix, exponent));
 }
 
 export function evaluateOutcomeWeights(samples, weights) {
-  return evaluateWithTransform(samples, (matrix) => applyOutcomeWeights(matrix, weights));
+  return evaluateWithTransform(samples, (sample) => applyOutcomeWeights(sample.matrix, weights));
+}
+
+/** Evalúa una transformación arbitraria de la matriz de cada muestra. */
+export function evaluateMarkets(samples, transform) {
+  return evaluateWithTransform(samples, transform);
 }
 
 function logLossForWeights(samples, weights) {
@@ -151,7 +156,7 @@ function logLossForWeights(samples, weights) {
 
 /** Brier multiclase de 1X2 de un solo partido tras aplicar una transformación. */
 function matchBrier(sample, transform) {
-  const { matchResult } = deriveMarkets(transform(sample.matrix));
+  const { matchResult } = deriveMarkets(transform(sample));
   const outcome = outcomeOf(sample.homeGoals, sample.awayGoals);
   let total = 0;
   for (const [selection, probability] of Object.entries(matchResult)) {
