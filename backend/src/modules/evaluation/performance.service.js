@@ -193,6 +193,28 @@ export function getModelPerformance(db, modelVersionId, { market, from, to } = {
 
   const matchIds = new Set(evaluated.map((row) => row.match_id));
 
+  const finishedConditions = [
+    "m.status = 'finished'",
+    'm.home_goals IS NOT NULL',
+    'm.away_goals IS NOT NULL',
+  ];
+  const finishedParams = {};
+  if (from) {
+    finishedConditions.push('m.kickoff_at >= @from');
+    finishedParams.from = from;
+  }
+  if (to) {
+    finishedConditions.push('m.kickoff_at < @to');
+    finishedParams.to = to;
+  }
+
+  const { total: finishedMatches } = db
+    .prepare(
+      `SELECT COUNT(*) AS total FROM matches m
+       WHERE ${finishedConditions.join(' AND ')}`,
+    )
+    .get(finishedParams);
+
   return {
     model,
     sample: {
@@ -201,6 +223,14 @@ export function getModelPerformance(db, modelVersionId, { market, from, to } = {
       void: voidCount,
       from: evaluated.length > 0 ? evaluated[0].kickoff_at : null,
       to: evaluated.length > 0 ? evaluated[evaluated.length - 1].kickoff_at : null,
+    },
+    coverage: {
+      evaluatedMatches: matchIds.size,
+      finishedMatches,
+      ratio: finishedMatches === 0 ? null : matchIds.size / finishedMatches,
+      note:
+        'Cobertura = partidos con predicción evaluada / partidos finalizados en el periodo. ' +
+        'Un partido sin histórico suficiente se abstiene y baja la cobertura.',
     },
     markets,
     overall: {

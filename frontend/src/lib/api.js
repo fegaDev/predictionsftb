@@ -56,3 +56,15 @@ export function getMatch(id, { signal } = {}) {
 export function getMatchPredictions(id, { signal } = {}) {
   return getJson(`/matches/${id}/predictions`, { signal });
 }
+
+export function getModels({ signal } = {}) {
+  return getJson('/models', { signal });
+}
+
+export function getModelPerformance(id, params = {}, { signal } = {}) {
+  return getJson(`/models/${id}/performance${buildQuery(params)}`, { signal });
+}
+
+export function getPredictionHistory(params = {}, { signal } = {}) {
+  return getJson(`/predictions/history${buildQuery(params)}`, { signal });
+}

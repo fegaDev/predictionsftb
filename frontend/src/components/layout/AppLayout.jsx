@@ -19,13 +19,16 @@ export function AppLayout() {
           <Link to="/" className="flex flex-col">
             <span className="text-lg font-bold">Análisis y predicciones deportivas</span>
             <span className="text-xs text-slate-500 dark:text-slate-400">
-              Fase 2 · datos sintéticos de demostración
+              Fase 5 · datos sintéticos de demostración
             </span>
           </Link>
 
           <nav aria-label="Navegación principal" className="flex gap-1">
             <NavLink to="/" end className={navLinkClass}>
               Partidos
+            </NavLink>
+            <NavLink to="/rendimiento" className={navLinkClass}>
+              Rendimiento
             </NavLink>
             <NavLink to="/estado" className={navLinkClass}>
               Estado

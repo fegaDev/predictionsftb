@@ -74,6 +74,11 @@ describe('GET /api/models/:id/performance', () => {
 
     expect(calibration.length).toBeGreaterThan(0);
     expect(overall.brier).toBeGreaterThanOrEqual(0);
+    expect(res.body.data.coverage.finishedMatches).toBeGreaterThanOrEqual(
+      res.body.data.coverage.evaluatedMatches,
+    );
+    expect(res.body.data.coverage.ratio).toBeGreaterThan(0);
+    expect(res.body.data.coverage.ratio).toBeLessThanOrEqual(1);
     expect(res.body.data.baselineComparison).not.toBeNull();
     expect(res.body.data.baselineComparison.model.id).toBe('baseline-frequencies');
     expect(res.body.data.baselineComparison.markets.match_result).toBeDefined();
