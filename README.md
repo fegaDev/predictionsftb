@@ -26,7 +26,9 @@ ingeridos con **football-data.org** en una base separada
 (`backend/data/sports-real.db`); sin `DATABASE_URL` apuntando a ella, la app
 sirve los fixtures sintéticos. El usuario confirma la licencia gratuita de la
 API para este proyecto y la UI muestra la atribución (re-verificar términos
-si se monetiza; ver `docs/DATA_SOURCES.md` y `docs/DEPLOY.md`). El modelo
+si se monetiza; ver `docs/DATA_SOURCES.md` y `docs/DEPLOY.md`). Despliegue
+preparado en Render (nivel gratuito, sin tarjeta) con snapshot externo de
+la base de datos para sobrevivir al disco efímero del plan free. El modelo
 activo es `poisson-1x2` v`0.1.0`: la calibración post-hoc y Dixon-Coles
 (global y por liga) se probaron fuera de muestra y se descartaron
 (`docs/MODEL_CARD.md` 10.3–10.6). En 8 de 11 ligas evaluadas el modelo bate a
@@ -185,7 +187,7 @@ visible. `npm run seed` es idempotente y puede ejecutarse varias veces.
 
 ## Estado de verificación
 
-- `npm test`: **129 pruebas en 20 suites**, todas en verde.
+- `npm test`: **137 pruebas en 21 suites**, todas en verde.
 - `npm run lint`: sin errores ni advertencias.
 - `npm run build`: build correcto.
 - Endpoints verificados en ejecución real contra `sports-real.db` (12

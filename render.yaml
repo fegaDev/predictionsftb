@@ -1,0 +1,40 @@
+# Render Blueprint — despliegue gratuito (sin tarjeta).
+#
+# Limitaciones del plan free que este diseño asume (ver docs/DEPLOY.md):
+# - El servicio se duerme tras 15 min sin tráfico y pierde el disco efímero:
+#   al arrancar sin base local restaura SNAPSHOT_URL (snapshot.service.js).
+# - Tras cada refresco programado se vuelve a subir el snapshot.
+# - 750 horas de instancia gratuitas al mes; si se agotan, el servicio se
+#   suspende hasta el mes siguiente.
+services:
+  - type: web
+    name: predictionsftb
+    runtime: node
+    plan: free
+    region: virginia
+    buildCommand: npm ci && npm run build
+    startCommand: node backend/src/server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        value: ./data/sports-real.db
+      - key: DISPLAY_TIMEZONE
+        value: America/Lima
+      - key: REFRESH_SCHEDULER
+        value: "true"
+      - key: FOOTBALL_DATA_COMPETITION_IDS
+        value: PL,PD,SA,BL1,FL1,DED,PPL,ELC,BSA,CL,WC,EC
+      - key: FOOTBALL_DATA_MIN_INTERVAL_MS
+        value: "6000"
+      # Secretos y URLs propias de cada despliegue: el Blueprint los pide al
+      # crear el servicio y se guardan como variables de entorno privadas.
+      - key: FOOTBALL_DATA_KEY
+        sync: false
+      - key: SNAPSHOT_URL
+        sync: false
+      - key: SNAPSHOT_HEADERS_JSON
+        sync: false

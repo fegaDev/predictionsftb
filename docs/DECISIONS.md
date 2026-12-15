@@ -405,10 +405,37 @@ alternativas descartadas. No duplicar contenido de `AGENTS.md`.
   cabeceras de seguridad y limitador en producción, atribución de la fuente.
 - **Motivo:** la ingesta manual envejecía los datos en días; sin refresco,
   `/predicciones` mostraba un mundo detenido una semana después.
+### D-045 · Refresco automático y preparación para publicar
+- **Decisión:** nuevo `npm run refresh` (copia de seguridad, ingesta de la
+  temporada actual de las 12 ligas, backtest incremental, congelación en
+  vivo y evaluación). El backtest omite partidos ya congelados de la versión
+  activa. Para publicar: servicio en un solo proceso (`docs/DEPLOY.md`),
+  cabeceras de seguridad y limitador en producción, atribución de la fuente.
+- **Motivo:** la ingesta manual envejecía los datos en días; sin refresco,
+  `/predicciones` mostraba un mundo detenido una semana después.
 - **Consecuencia:** el refresco está pensado como tarea semanal en el host.
   Sigue sin haber remoto ni despliegue real: eso requiere la cuenta/host
   del usuario. El primer refresco completo generó 70 733 probabilidades de
   backtest y 22 516 en vivo (verificado).
+
+### D-046 · Fly.io descartado por exigir pago; Render gratuito con snapshot
+- **Decisión:** no desplegar en Fly.io (su plan personal gratuito exige
+  registrar una tarjeta para crear recursos) y desplegar en **Render Free**
+  sin tarjeta. Como el plan free pierde el sistema de archivos al dormirse
+  (15 min sin tráfico), la SQLite se persiste como snapshot gzip en
+  Supabase Storage: se descarga al arrancar si no hay base local y se
+  re-sube tras cada refresco programado.
+- **Motivo:** es el único camino público sin tarjeta que conserva el
+  histórico auditable. Las alternativas gratuitas (Postgres free de 30 días,
+  reconstruir la base en cada arranque) pierden datos o degradan el servicio.
+- **Consecuencia:** el despliegue es un Web Service `free` desde
+  `render.yaml` (Blueprint), con programador interno de refresco. Límites
+  aceptados: despertar de ~1 minuto, 750 horas de instancia/mes y snapshot
+  como única persistencia. Si algún día hay tarjeta, el paso natural es un
+  disco persistente pagado y jubilar el snapshot.
+- **Pendiente del usuario:** crear el bucket en Supabase, subir
+  `sports-real.db.gz` y crear el servicio desde el Blueprint (los secretos
+  solo se escriben en los dashboards, nunca en Git ni en el chat).
 
 ### D-043 · Producción local en un solo proceso y copia de seguridad
 - **Decisión:** `server.js` sirve `frontend/dist` si existe (con fallback SPA

@@ -2,11 +2,27 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createApp } from './app.js';
 import { env } from './config/env.js';
-import { closeDatabase, getDatabase } from './database/index.js';
+import { closeDatabase, getDatabase, resolveDatabaseFile } from './database/index.js';
 import { runMigrations } from './database/migrate.js';
 import { startRefreshScheduler } from './modules/ingest/refresh-scheduler.js';
+import {
+  parseSnapshotHeaders,
+  restoreSnapshotIfNeeded,
+} from './modules/ingest/snapshot.service.js';
 import { parseCompetitionIds } from './providers/football-data/index.js';
 import { createFootballDataProvider } from './providers/football-data/adapter.js';
+
+// Hosts efímeros (Render Free): si no hay base local, se restaura el
+// snapshot externo antes de abrir la SQLite. Fuera de ese caso no hace nada.
+try {
+  await restoreSnapshotIfNeeded({
+    dbPath: resolveDatabaseFile(env.DATABASE_URL),
+    url: env.SNAPSHOT_URL,
+    headers: parseSnapshotHeaders(env.SNAPSHOT_HEADERS_JSON),
+  });
+} catch (error) {
+  console.error(`No se pudo restaurar el snapshot (se inicia con base vacía): ${error.message}`);
+}
 
 const db = getDatabase();
 runMigrations(db);
@@ -27,6 +43,8 @@ let scheduler = null;
 if (env.REFRESH_SCHEDULER === 'true') {
   scheduler = startRefreshScheduler({
     db,
+    snapshotUrl: env.SNAPSHOT_URL,
+    snapshotHeaders: parseSnapshotHeaders(env.SNAPSHOT_HEADERS_JSON),
     providerFactory: () =>
       createFootballDataProvider({
         apiKey: env.FOOTBALL_DATA_KEY,

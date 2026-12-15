@@ -36,6 +36,11 @@ const envSchema = z.object({
   FOOTBALL_DATA_MIN_INTERVAL_MS: z.coerce.number().int().min(0).max(60_000).default(6_000),
   // Programador interno de refresco (arranque + semanal). Solo en producción.
   REFRESH_SCHEDULER: z.enum(['true', 'false']).default('false'),
+  // Snapshot externo de la SQLite para hosts efímeros (Render free): URL de
+  // descarga/subida y cabeceras JSON opcionales (p. ej. apikey/Authorization
+  // de Supabase Storage). Vacío = sin snapshot.
+  SNAPSHOT_URL: z.string().default(''),
+  SNAPSHOT_HEADERS_JSON: z.string().default(''),
 });
 
 const parsed = envSchema.safeParse(process.env);

@@ -1,6 +1,7 @@
 import { dirname, join } from 'node:path';
 import { resolveDatabaseFile } from '../../database/index.js';
 import { runRefresh } from './refresh.service.js';
+import { uploadSnapshot } from './snapshot.service.js';
 
 /**
  * Programador interno de refresco para despliegues de un solo proceso
@@ -38,6 +39,8 @@ export function startRefreshScheduler({
   db,
   providerFactory,
   backupDir = backupDirForDatabase(),
+  snapshotUrl = '',
+  snapshotHeaders = {},
   intervalMs = 24 * 60 * 60 * 1000,
   initialDelayMs = 10_000,
   maxAgeDays = 6,
@@ -71,6 +74,24 @@ export function startRefreshScheduler({
           `${result.backtest.inserted} probabilidades de backtest nuevas, ` +
           `${result.frozen.inserted} en vivo nuevas.`,
       );
+
+      // Persistir el nuevo estado fuera del host efímero: sin esto, el
+      // próximo despertar/reinicio partiría de un snapshot antiguo.
+      if (snapshotUrl) {
+        try {
+          result.snapshot = await uploadSnapshot({
+            db,
+            dbPath: resolveDatabaseFile(),
+            url: snapshotUrl,
+            headers: snapshotHeaders,
+            logger,
+          });
+        } catch (snapshotError) {
+          logger.error(`No se pudo subir el snapshot: ${snapshotError.message}`);
+          result.snapshot = { uploaded: false, error: snapshotError.message };
+        }
+      }
+
       return result;
     } catch (error) {
       logger.error(`Refresco programado fallido: ${error.message}`);

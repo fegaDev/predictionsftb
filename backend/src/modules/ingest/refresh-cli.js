@@ -1,9 +1,10 @@
-import { closeDatabase, getDatabase } from '../../database/index.js';
+import { closeDatabase, getDatabase, resolveDatabaseFile } from '../../database/index.js';
 import { runMigrations } from '../../database/migrate.js';
 import { env } from '../../config/env.js';
 import { parseCompetitionIds } from '../../providers/football-data/index.js';
 import { createFootballDataProvider } from '../../providers/football-data/adapter.js';
 import { runRefresh } from './refresh.service.js';
+import { parseSnapshotHeaders, uploadSnapshot } from './snapshot.service.js';
 
 /**
  * Refresco automático de la base activa (ver refresh.service.js).
@@ -73,5 +74,18 @@ console.log(
   `Evaluaciones: ${result.evaluations.evaluated} calculadas, ${result.evaluations.voided} void.`,
 );
 console.log('Datos: football-data.org (plan gratuito).');
+
+if (env.SNAPSHOT_URL) {
+  try {
+    await uploadSnapshot({
+      db,
+      dbPath: resolveDatabaseFile(env.DATABASE_URL),
+      url: env.SNAPSHOT_URL,
+      headers: parseSnapshotHeaders(env.SNAPSHOT_HEADERS_JSON),
+    });
+  } catch (error) {
+    console.error(`No se pudo subir el snapshot: ${error.message}`);
+  }
+}
 
 closeDatabase();
