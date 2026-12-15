@@ -1,0 +1,13 @@
+.git
+.github
+node_modules
+frontend/node_modules
+backend/node_modules
+frontend/dist
+backend/data
+.env
+*.db
+*.db-wal
+*.db-shm
+docs
+*.md

@@ -34,6 +34,8 @@ const envSchema = z.object({
   FOOTBALL_DATA_COMPETITION_IDS: z.string().default(''),
   FOOTBALL_DATA_SEASON: z.coerce.number().int().min(1900).max(2100).optional(),
   FOOTBALL_DATA_MIN_INTERVAL_MS: z.coerce.number().int().min(0).max(60_000).default(6_000),
+  // Programador interno de refresco (arranque + semanal). Solo en producción.
+  REFRESH_SCHEDULER: z.enum(['true', 'false']).default('false'),
 });
 
 const parsed = envSchema.safeParse(process.env);

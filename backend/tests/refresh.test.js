@@ -1,9 +1,17 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import Database from 'better-sqlite3';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { createApp } from '../src/app.js';
 import { runMigrations } from '../src/database/migrate.js';
 import { runRefresh } from '../src/modules/ingest/refresh.service.js';
+import {
+  getLastIngestAt,
+  isRefreshDue,
+  startRefreshScheduler,
+} from '../src/modules/ingest/refresh-scheduler.js';
 import { syntheticProvider } from '../src/providers/synthetic/synthetic-provider.js';
 
 const NOW = new Date('2026-12-12T17:00:00Z');
@@ -52,6 +60,50 @@ describe('refresco automático', () => {
 
   it('exige proveedor', async () => {
     await expect(runRefresh(db, { backup: false })).rejects.toThrow(/proveedor/);
+  });
+});
+
+describe('programador de refresco', () => {
+  it('considera vencido lo nulo o más viejo que el máximo', () => {
+    const now = new Date('2026-12-15T00:00:00Z');
+    expect(isRefreshDue(null, now, 6)).toBe(true);
+    expect(isRefreshDue('no-es-fecha', now, 6)).toBe(true);
+    expect(isRefreshDue('2026-12-14T00:00:00Z', now, 6)).toBe(false);
+    expect(isRefreshDue('2026-12-01T00:00:00Z', now, 6)).toBe(true);
+  });
+
+  it('ejecuta el refresco si vence y lo salta si está fresco', async () => {
+    const freshDb = new Database(':memory:');
+    freshDb.pragma('foreign_keys = ON');
+    runMigrations(freshDb);
+    const backupDir = mkdtempSync(join(tmpdir(), 'sports-backups-'));
+    const quiet = { log: () => {}, error: () => {} };
+    const scheduler = startRefreshScheduler({
+      db: freshDb,
+      providerFactory: () => syntheticProvider,
+      backupDir,
+      initialDelayMs: 60_000,
+      intervalMs: 60_000,
+      maxAgeDays: 6,
+      now: () => NOW,
+      logger: quiet,
+    });
+
+    try {
+      expect(getLastIngestAt(freshDb)).toBeNull();
+
+      const first = await scheduler.checkNow();
+      expect(first.ingest.matches).toBeGreaterThan(0);
+      expect(getLastIngestAt(freshDb)).not.toBeNull();
+
+      // La ingesta usa la hora real del sistema (posterior a NOW en las
+      // pruebas), así que la segunda comprobación se considera fresca.
+      const second = await scheduler.checkNow();
+      expect(second.skipped).toBe('fresh');
+    } finally {
+      scheduler.stop();
+      freshDb.close();
+    }
   });
 });
 

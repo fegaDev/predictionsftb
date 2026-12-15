@@ -1,9 +1,28 @@
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readdirSync, statSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { BACKEND_ROOT } from '../../config/env.js';
 import { evaluatePending } from '../evaluation/evaluate.service.js';
 import { ingestProvider } from './ingest.service.js';
 import { backfillBacktest, freezeUpcomingMatches } from '../predictions/freeze.service.js';
+
+/**
+ * Conserva solo las `keep` copias más recientes en `backupDir` para que el
+ * volumen no se llene con una copia semanal indefinida.
+ */
+function pruneBackups(backupDir, keep = 4) {
+  try {
+    const files = readdirSync(backupDir)
+      .filter((name) => name.startsWith('sports-') && name.endsWith('.db'))
+      .map((name) => ({ name, path: join(backupDir, name), mtime: statSync(join(backupDir, name)).mtimeMs }))
+      .sort((a, b) => b.mtime - a.mtime);
+
+    for (const stale of files.slice(keep)) {
+      unlinkSync(stale.path);
+    }
+  } catch {
+    // Limpiar copias es una mejora: nunca debe tumbar el refresco.
+  }
+}
 
 /**
  * Refresco completo y reproducible de la base activa:
@@ -33,6 +52,7 @@ export async function runRefresh(db, {
     backupPath = join(backupDir, `sports-${stamp}.db`);
     mkdirSync(backupDir, { recursive: true });
     await db.backup(backupPath);
+    pruneBackups(backupDir, 4);
   }
 
   const ingest = await ingestProvider(db, provider);
