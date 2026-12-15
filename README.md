@@ -20,14 +20,17 @@ mercado, desglose por competición frente a la línea base e historial de
 predicciones congeladas. Los gráficos usan Recharts y tienen tabla equivalente
 accesible.
 
-Los datos reales de **Premier League, LaLiga y Serie A** (3 temporadas) están
+Los datos reales de las **12 competiciones del plan gratuito**
+(PL, PD, SA, BL1, FL1, DED, PPL, ELC, BSA, CL, WC, EC; 10 575 partidos) están
 ingeridos con **football-data.org** en una base separada
 (`backend/data/sports-real.db`); sin `DATABASE_URL` apuntando a ella, la app
-sirve los fixtures sintéticos. La licencia de redistribución sigue pendiente
-de confirmar (ver `docs/DATA_SOURCES.md`). El modelo activo es
-`poisson-1x2` v`0.1.0`: la calibración post-hoc y Dixon-Coles (global y por
-liga) se probaron fuera de muestra y se descartaron (`docs/MODEL_CARD.md`
-10.3–10.5).
+sirve los fixtures sintéticos. El usuario confirma la licencia gratuita de la
+API para este proyecto y la UI muestra la atribución (re-verificar términos
+si se monetiza; ver `docs/DATA_SOURCES.md` y `docs/DEPLOY.md`). El modelo
+activo es `poisson-1x2` v`0.1.0`: la calibración post-hoc y Dixon-Coles
+(global y por liga) se probaron fuera de muestra y se descartaron
+(`docs/MODEL_CARD.md` 10.3–10.6). En 8 de 11 ligas evaluadas el modelo bate a
+la línea base; en el Championship no hay ventaja.
 
 Las fases y su progreso se registran en [`docs/TASKS.md`](docs/TASKS.md).
 
@@ -41,6 +44,7 @@ Las fases y su progreso se registran en [`docs/TASKS.md`](docs/TASKS.md).
 | [`docs/DECISIONS.md`](docs/DECISIONS.md) | Registro breve de decisiones técnicas |
 | [`docs/DATA_SOURCES.md`](docs/DATA_SOURCES.md) | Criterios y candidatos de proveedores de datos |
 | [`docs/MODEL_CARD.md`](docs/MODEL_CARD.md) | Ficha del modelo: supuestos, fórmula, límites y abstención |
+| [`docs/DEPLOY.md`](docs/DEPLOY.md) | Cómo publicar la web (un solo proceso), variables y refresco |
 
 ## Stack previsto
 
@@ -72,6 +76,8 @@ npm run calibrate # prueba calibración (exponente o pesos) fuera de muestra
 npm run fit:rho   # ajusta rho de Dixon-Coles (admite --competition=<id> y
 #                 # --test-from/--test-to para evaluar fuera de muestra)
 npm run db:backup # copia consistente de la base SQLite activa en data/backups/
+npm run refresh   # refresco completo: copia + ingesta temporada actual (12 ligas)
+#                 # + backtest incremental + predicciones en vivo + evaluación
 # Comparar dos versiones congeladas por partido (desde backend/):
 # node src/modules/evaluation/compare-cli.js \
 #   --model-a=poisson-1x2@0.1.0 --model-b=poisson-1x2@0.2.0 \
@@ -179,17 +185,20 @@ visible. `npm run seed` es idempotente y puede ejecutarse varias veces.
 
 ## Estado de verificación
 
-- `npm test`: **125 pruebas en 19 suites**, todas en verde.
+- `npm test`: **129 pruebas en 20 suites**, todas en verde.
 - `npm run lint`: sin errores ni advertencias.
 - `npm run build`: build correcto.
-- Endpoints verificados en ejecución real contra `sports-real.db`:
-  `/api/health`, `/api/competitions` (con `updatedAt`), `/api/matches`
-  (filtros y paginación), `/api/matches/:id`, `/api/matches/:id/statistics`,
-  `/api/matches/:id/predictions`, `/api/predictions/upcoming`,
-  `/api/predictions/history` (con `competitionId`/`modelVersionId`),
-  `/api/models/:id/performance` (con `competitionId` y desglose por liga) y
-  errores 400/404. También verificado el modo de un solo proceso (la API
-  sirve `frontend/dist` en `:3001`) y `npm run db:backup`.
+- Endpoints verificados en ejecución real contra `sports-real.db` (12
+  competiciones, 10 575 partidos):
+  `/api/health` (con cabeceras de seguridad), `/api/competitions` (con
+  `updatedAt`), `/api/matches` (filtros y paginación), `/api/matches/:id`,
+  `/api/matches/:id/statistics`, `/api/matches/:id/predictions`,
+  `/api/predictions/upcoming`, `/api/predictions/history` (con
+  `competitionId`/`modelVersionId`), `/api/models/:id/performance` (con
+  `competitionId` y desglose por liga) y errores 400/404. También verificado
+  el modo de un solo proceso (la API sirve `frontend/dist` en `:3001`),
+  `npm run db:backup` y un refresco automático real (`npm run refresh`:
+  70 733 probabilidades de backtest nuevas y 22 516 en vivo congeladas).
 - Pipeline `npm run demo:prepare`: 143 predicciones congeladas de 52 partidos y
   143 evaluaciones.
 - Modelo y metodología documentados en [`docs/MODEL_CARD.md`](docs/MODEL_CARD.md).

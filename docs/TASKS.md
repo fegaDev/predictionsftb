@@ -101,6 +101,11 @@ Detalle técnico en [`ARCHITECTURE.md`](ARCHITECTURE.md); reglas de trabajo en
       forma reciente, local/visitante, últimos enfrentamientos y medias de la
       competición, solo con datos anteriores al inicio.
 - [x] Experimento Dixon-Coles por liga (`fit:rho --competition`), descartado.
+- [x] Las 12 competiciones del plan gratuito ingeridas (10 575 partidos) y
+      evaluadas por liga: ventaja clara frente a la línea base en 8 de 11
+      ligas; sin ventaja en Championship; copas con cobertura baja.
+- [x] Refresco automático `npm run refresh` (copia, ingesta temporada
+      actual, backtest incremental, congelación en vivo y evaluación).
 - [x] Commit de la fase 5.
 
 ## Fase 6 — Mercados adicionales, cuotas e IA (condicionado a datos)
@@ -112,9 +117,12 @@ Detalle técnico en [`ARCHITECTURE.md`](ARCHITECTURE.md); reglas de trabajo en
 ## Fase 7 — Seguridad, legal y despliegue
 
 - [x] CI (GitHub Actions: test, lint, build), copia de seguridad de la base
-      (`npm run db:backup`) y modo local de un solo proceso (la API sirve el
-      frontend compilado si existe `frontend/dist`).
-- [ ] Revisión de seguridad, privacidad, licencias y obligaciones legales.
-      *Pendiente: licencia de redistribución de football-data.org.*
-- [ ] Despliegue aprobado explícitamente. *Sin remoto configurado; no se ha
-      hecho push ni despliegue.*
+      (`npm run db:backup`), refresco automático (`npm run refresh`), modo de
+      un solo proceso (la API sirve el frontend compilado si existe
+      `frontend/dist`), cabeceras de seguridad y limitador en producción, y
+      guía `docs/DEPLOY.md`.
+- [x] Licencia de la fuente: plan gratuito de football-data.org confirmado
+      por el usuario, con atribución visible en la UI. *Re-verificar si se
+      monetiza o cambia de plan.*
+- [ ] Despliegue en un host real. *Sin remoto configurado; no se ha hecho
+      push ni despliegue. Requiere la cuenta/host del usuario.*

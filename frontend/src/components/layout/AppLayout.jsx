@@ -48,7 +48,16 @@ export function AppLayout() {
         <p className="mx-auto max-w-5xl">
           Aplicación informativa de simulación. No acepta dinero, no ejecuta apuestas y no promete
           ganancias. Las predicciones son estimaciones con incertidumbre. Los horarios se muestran
-          en {TIME_ZONE}.
+          en {TIME_ZONE}. Datos: resultados y calendario de{' '}
+          <a
+            href="https://www.football-data.org"
+            target="_blank"
+            rel="noreferrer"
+            className="underline hover:text-slate-700 dark:hover:text-slate-200"
+          >
+            football-data.org
+          </a>
+          .
         </p>
       </footer>
     </div>

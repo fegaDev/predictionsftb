@@ -9,6 +9,7 @@
     "start": "node src/server.js",
     "migrate": "node src/database/migrate-cli.js",
     "db:backup": "node src/database/backup-cli.js",
+    "refresh": "node src/modules/ingest/refresh-cli.js",
     "ingest:synthetic": "node src/modules/ingest/ingest-cli.js",
     "ingest:api-football": "node src/modules/ingest/ingest-api-football-cli.js",
     "ingest:football-data": "node src/modules/ingest/ingest-football-data-cli.js",

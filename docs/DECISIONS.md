@@ -383,6 +383,33 @@ alternativas descartadas. No duplicar contenido de `AGENTS.md`.
   --test-to` con test pareado integrado, para repetir el experimento cuando
   haya más temporadas. No se congela ninguna versión por liga.
 
+### D-044 · Las 12 competiciones gratuitas y sus resultados por liga
+- **Decisión:** ingerir las 12 competiciones del plan gratuito de
+  football-data.org (PL, PD, SA, BL1, FL1, DED, PPL, ELC, BSA, CL, WC, EC):
+  10 575 partidos y 8 843 finalizados. El usuario confirma que la licencia
+  gratuita de la API cubre este uso; la UI añade atribución visible a
+  football-data.org. Si en el futuro se monetiza o cambia el plan, se
+  re-verifican los términos comerciales.
+- **Resultado:** en la ventana de prueba 2025/26–2026/27 (4 836 partidos) el
+  modelo `0.1.0` bate a la línea base con |t| ≥ 2 en 8 de 11 ligas. No bate
+  al Championship (Δ −0.0017, t = −0.26) y las copas internacionales tienen
+  cobertura baja por histórico intra-competición escaso.
+- **Consecuencia:** el panel de rendimiento muestra el desglose por las 12
+  competiciones; no se afirma ventaja en Championship ni en torneos cortos.
+
+### D-045 · Refresco automático y preparación para publicar
+- **Decisión:** nuevo `npm run refresh` (copia de seguridad, ingesta de la
+  temporada actual de las 12 ligas, backtest incremental, congelación en
+  vivo y evaluación). El backtest omite partidos ya congelados de la versión
+  activa. Para publicar: servicio en un solo proceso (`docs/DEPLOY.md`),
+  cabeceras de seguridad y limitador en producción, atribución de la fuente.
+- **Motivo:** la ingesta manual envejecía los datos en días; sin refresco,
+  `/predicciones` mostraba un mundo detenido una semana después.
+- **Consecuencia:** el refresco está pensado como tarea semanal en el host.
+  Sigue sin haber remoto ni despliegue real: eso requiere la cuenta/host
+  del usuario. El primer refresco completo generó 70 733 probabilidades de
+  backtest y 22 516 en vivo (verificado).
+
 ### D-043 · Producción local en un solo proceso y copia de seguridad
 - **Decisión:** `server.js` sirve `frontend/dist` si existe (con fallback SPA
   fuera de `/api`) y se añade `npm run db:backup` (API `backup` de

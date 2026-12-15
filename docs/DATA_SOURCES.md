@@ -3,9 +3,12 @@
 Estado: **adaptador de football-data.org verificado con clave real (2026-12-14)**.
 Los datos reales se ingieren en una base separada (`backend/data/sports-real.db`)
 y no se mezclan con los **fixtures sintéticos etiquetados**, que siguen siendo el
-valor por defecto. API-Football queda como alternativa inactiva. La licencia para
-publicar o redistribuir los datos reales **sigue pendiente de confirmar**. No se
-inventan resultados reales, lesiones, alineaciones, cuotas ni estadísticas.
+valor por defecto. API-Football queda como alternativa inactiva. El usuario
+confirma que la licencia **gratuita** de football-data.org cubre este uso y la
+UI muestra la atribución correspondiente; si el proyecto se monetiza o cambia
+de plan hay que re-verificar los términos comerciales (ver `docs/DEPLOY.md`).
+No se inventan resultados reales, lesiones, alineaciones, cuotas ni
+estadísticas.
 
 ## Criterios de selección
 
@@ -80,15 +83,18 @@ Implementación: `backend/src/providers/football-data/`.
   `DATABASE_URL=./data/sports-real.db`, para no mezclar fuentes ni contaminar la
   evaluación.
 - Configura `FOOTBALL_DATA_SEASON` para ahorrar la llamada a `currentSeason`.
-- No publiques los datos hasta confirmar la licencia.
+- Publica los datos solo con la atribución correspondiente (ya visible en la
+  UI) y re-verifica los términos si el proyecto se monetiza.
 
-**Pendiente de verificar antes de publicar:**
-
-- Licencia para mostrar los datos públicamente y almacenarlos para evaluación
-  (el plan gratuito es de uso limitado; revisar términos de redistribución).
-- Retraso de los marcadores en el plan gratuito.
-- Cobertura de ligas: el plan gratuito no incluye Liga 1 Perú; si es el objetivo,
-  evaluar un plan de pago, API-Football o Sportmonks.
+- Uso (2026-12-15): el usuario confirma la licencia gratuita del plan para
+  este proyecto. Se muestra atribución a football-data.org en la UI. Si se
+  monetiza el sitio o se cambia de plan, hay que re-verificar los términos.
+- Retraso de los marcadores en el plan gratuito: los resultados llegan con
+  retraso (sin livescores en tiempo real en el plan free).
+- Cobertura de ligas: el plan gratuito incluye 12 competiciones (PL, PD, SA,
+  BL1, FL1, DED, PPL, ELC, BSA, CL, WC, EC) y **no** incluye Liga 1 Perú; ya
+  se ingirieron las 12 (10 575 partidos). El refresco es automático con
+  `npm run refresh` (ver `docs/DEPLOY.md`).
 
 ## API-Football (adaptador alternativo)
 

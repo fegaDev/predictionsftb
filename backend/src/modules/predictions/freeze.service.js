@@ -189,7 +189,28 @@ export function backfillBacktest(db, { now = new Date() } = {}) {
   let inserted = 0;
   let skipped = 0;
 
+  // Refresco incremental: si esta versión del modelo ya tiene predicciones
+  // congeladas para un partido, no se recalcula (las filas son inmutables y
+  // el INSERT sería un no-op igualmente). Esto hace viable correr el backtest
+  // tras cada ingesta sin rehacer miles de partidos ya congelados.
+  const alreadyFrozen = new Set(
+    db
+      .prepare(
+        `SELECT DISTINCT p.match_id AS matchId
+         FROM predictions p
+         JOIN model_versions mv ON mv.id = p.model_version_id
+         WHERE p.mode = 'backtest' AND mv.model_id = ? AND mv.version = ?`,
+      )
+      .all(MODEL.id, MODEL.version)
+      .map((row) => row.matchId),
+  );
+
   for (const row of matches) {
+    if (alreadyFrozen.has(row.id)) {
+      skipped += 1;
+      continue;
+    }
+
     const cutoff = new Date(row.kickoff_at);
     if (cutoff.getTime() > now.getTime()) {
       skipped += 1;

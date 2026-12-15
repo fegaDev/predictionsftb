@@ -13,6 +13,40 @@ import { predictionsHistoryRouter } from './modules/predictions/predictions-hist
 import { predictionsRouter } from './modules/predictions/predictions.routes.js';
 import { predictionsUpcomingRouter } from './modules/predictions/predictions-upcoming.routes.js';
 
+/** Cabeceras de seguridad básicas (sin dependencias nuevas). */
+function securityHeaders(req, res, next) {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('X-Frame-Options', 'DENY');
+  next();
+}
+
+/**
+ * Limitador simple en memoria para producción: como máximo `max` peticiones
+ * por IP y ventana. Solo se activa con NODE_ENV=production para no interferir
+ * con las pruebas ni con el desarrollo. Un despliegue con varias réplicas
+ * necesitaría un limitador compartido; el modo soportado es un solo proceso.
+ */
+function createRateLimiter({ max = 300, windowMs = 60_000 } = {}) {
+  const hits = new Map();
+
+  return (req, res, next) => {
+    const now = Date.now();
+    const key = req.ip ?? 'unknown';
+    const timestamps = (hits.get(key) ?? []).filter((ts) => now - ts < windowMs);
+
+    if (timestamps.length >= max) {
+      return res.status(429).json({
+        error: { code: 'RATE_LIMITED', message: 'Demasiadas peticiones; inténtalo de nuevo en un minuto.' },
+      });
+    }
+
+    timestamps.push(now);
+    hits.set(key, timestamps);
+    return next();
+  };
+}
+
 /**
  * Construye la aplicación Express con sus dependencias inyectadas.
  * La base de datos se pasa por parámetro para poder probar con SQLite en memoria.
@@ -32,8 +66,13 @@ export function createApp({
   const app = express();
 
   app.disable('x-powered-by');
+  app.use(securityHeaders);
   app.use(express.json({ limit: '100kb' }));
   app.use(corsMiddleware(corsOrigin));
+
+  if (env.NODE_ENV === 'production') {
+    app.use('/api', createRateLimiter());
+  }
 
   app.use('/api', healthRouter({ db, version }));
   app.use('/api/competitions', competitionsRouter({ db }));

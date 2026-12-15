@@ -403,6 +403,46 @@ parámetros sin evidencia consistente. `MODEL.rho = 0` y la versión sigue en
 `0.1.0`. El comando `fit:rho` conserva el filtro `--competition` y la ventana
 de prueba para repetir el experimento con más temporadas.
 
+## 10.6 Las 12 competiciones del plan gratuito (2026-12-15)
+
+Se amplió la ingesta a las 12 competiciones del plan gratuito de
+football-data.org: Premier League, LaLiga, Serie A, Bundesliga, Ligue 1,
+Eredivisie, Primeira Liga, Championship, Brasileirão Série A, Champions
+League, Mundial y Eurocopa. Total en `sports-real.db`: **10 575 partidos**
+(8 843 finalizados) y 300 equipos.
+
+Evaluación del modelo `0.1.0` frente a la línea base en la ventana
+2025-07-01 → 2027-07-01 (4 836 partidos, cobertura global 93.3 %), Brier 1X2
+pareado por partido (Δ = base − modelo; positivo = el modelo es mejor):
+
+| Competición | n | Cobertura | Brier modelo | Brier base | Δ | t |
+| --- | --- | --- | --- | --- | --- | --- |
+| Bundesliga | 404 | 95.5 % | 0.5918 | 0.6465 | +0.0547 | +3.89 |
+| Brasileirão Série A | 633 | 98.3 % | 0.6097 | 0.6273 | +0.0175 | +2.01 |
+| Championship | 776 | 95.9 % | 0.6577 | 0.6559 | −0.0017 | −0.26 |
+| Eredivisie | 429 | 95.8 % | 0.6113 | 0.6562 | +0.0449 | +3.03 |
+| Ligue 1 | 413 | 95.6 % | 0.6121 | 0.6425 | +0.0304 | +2.23 |
+| Premier League | 511 | 96.6 % | 0.6337 | 0.6604 | +0.0267 | +2.51 |
+| Primeira Liga | 415 | 96.5 % | 0.5588 | 0.6564 | +0.0975 | +6.36 |
+| LaLiga | 519 | 95.9 % | 0.5835 | 0.6413 | +0.0578 | +4.95 |
+| Serie A | 513 | 97.2 % | 0.5890 | 0.6534 | +0.0645 | +5.15 |
+| Champions League | 207 | 69.7 % | 0.5866 | 0.6237 | +0.0372 | +1.94 |
+| Mundial 2026 | 16 | 15.4 % | 0.6049 | 0.6461 | +0.0412 | +0.76 |
+
+Lectura honesta:
+
+- El modelo supera a la línea base con |t| ≥ 2 en **8 de las 11** ligas de
+  liga evaluadas en la ventana.
+- En el **Championship** no hay ventaja (Δ −0.0017, t = −0.26): compatible con
+  igualdad, no con mejora. Es la excepción a vigilar antes de afirmar que el
+  modelo generaliza a segundas divisiones.
+- **Champions League, Mundial y Eurocopa** tienen cobertura baja porque el
+  histórico del modelo es intra-competición: un equipo puede jugar cero
+  partidos de esa copa antes del corte y el modelo se abstiene. Es el
+  comportamiento correcto (no inventa datos), pero limita su utilidad en
+  torneos cortos.
+- La Eurocopa 2024 queda fuera de esta ventana por fecha.
+
 ## 11. Condiciones de uso
 
 - Presentar siempre el instante de cálculo (`dataCutoffAt`), la versión del
