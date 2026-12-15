@@ -187,7 +187,7 @@ visible. `npm run seed` es idempotente y puede ejecutarse varias veces.
 
 ## Estado de verificación
 
-- `npm test`: **137 pruebas en 21 suites**, todas en verde.
+- `npm test`: **138 pruebas en 21 suites**, todas en verde.
 - `npm run lint`: sin errores ni advertencias.
 - `npm run build`: build correcto.
 - Endpoints verificados en ejecución real contra `sports-real.db` (12

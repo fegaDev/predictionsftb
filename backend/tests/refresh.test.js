@@ -8,10 +8,13 @@ import { createApp } from '../src/app.js';
 import { runMigrations } from '../src/database/migrate.js';
 import { runRefresh } from '../src/modules/ingest/refresh.service.js';
 import {
+  backupDirForDatabase,
   getLastIngestAt,
   isRefreshDue,
   startRefreshScheduler,
 } from '../src/modules/ingest/refresh-scheduler.js';
+import { env } from '../src/config/env.js';
+import { resolveDatabaseFile } from '../src/database/index.js';
 import { syntheticProvider } from '../src/providers/synthetic/synthetic-provider.js';
 
 const NOW = new Date('2026-12-12T17:00:00Z');
@@ -64,6 +67,13 @@ describe('refresco automático', () => {
 });
 
 describe('programador de refresco', () => {
+  it('regresión: la ruta de copias se resuelve sin argumento explícito', () => {
+    // El arranque en Render llamaba a resolveDatabaseFile() sin argumentos
+    // y path.resolve lanzaba TypeError (paths[1] undefined).
+    expect(resolveDatabaseFile()).toBe(resolveDatabaseFile(env.DATABASE_URL));
+    expect(backupDirForDatabase()).toContain('backups');
+  });
+
   it('considera vencido lo nulo o más viejo que el máximo', () => {
     const now = new Date('2026-12-15T00:00:00Z');
     expect(isRefreshDue(null, now, 6)).toBe(true);

@@ -9,7 +9,7 @@ let connection = null;
  * Resuelve la ruta del archivo SQLite. Las rutas relativas se interpretan
  * desde la raíz del backend, independientemente del directorio de ejecución.
  */
-export function resolveDatabaseFile(databaseUrl) {
+export function resolveDatabaseFile(databaseUrl = env.DATABASE_URL) {
   return databaseUrl === ':memory:' ? databaseUrl : resolve(BACKEND_ROOT, databaseUrl);
 }
 
