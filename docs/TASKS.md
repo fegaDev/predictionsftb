@@ -124,8 +124,9 @@ Detalle técnico en [`ARCHITECTURE.md`](ARCHITECTURE.md); reglas de trabajo en
 - [x] Licencia de la fuente: plan gratuito de football-data.org confirmado
       por el usuario, con atribución visible en la UI. *Re-verificar si se
       monetiza o cambia de plan.*
-- [ ] Despliegue público: código listo para **Render Free** (`render.yaml`)
-      con snapshot externo de la base (Supabase Storage), sin tarjeta.
-      *Pendiente solo de los pasos manuales del usuario en Supabase/Render
-      (ver `docs/DEPLOY.md`). Fly.io se descartó por exigir pago registrado
-      incluso en su plan gratuito.*
+- [x] Despliegue público en **Render Free** (`render.yaml`) con snapshot
+      externo de la base (Supabase Storage), sin tarjeta:
+      https://predictionsftb.onrender.com (verificado el 2026-12-15:
+      health ok, 12 competiciones y predicciones restauradas desde el
+      snapshot). Fly.io se descartó por exigir pago registrado incluso en
+      su plan gratuito.

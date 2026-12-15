@@ -436,6 +436,10 @@ alternativas descartadas. No duplicar contenido de `AGENTS.md`.
 - **Pendiente del usuario:** crear el bucket en Supabase, subir
   `sports-real.db.gz` y crear el servicio desde el Blueprint (los secretos
   solo se escriben en los dashboards, nunca en Git ni en el chat).
+- **Desplegado y verificado (2026-12-15):**
+  https://predictionsftb.onrender.com responde con el snapshot restaurado
+  (12 competiciones, 1 727 partidos programados con predicción). Primera
+  visita tras dormirse: ~1 minuto de despertar, como documenta Render.
 
 ### D-043 · Producción local en un solo proceso y copia de seguridad
 - **Decisión:** `server.js` sirve `frontend/dist` si existe (con fallback SPA
