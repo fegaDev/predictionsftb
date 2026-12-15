@@ -502,6 +502,9 @@ export function PerformancePage() {
   }, [models.phase, models.data, modelVersionId]);
 
   const performance = useModelPerformance(modelVersionId, filters);
+  // La API devuelve { data: { sample, markets, ... } } y el hook expone el
+  // cuerpo completo: se desenvuelve una sola vez a `report`.
+  const report = performance.phase === 'success' ? performance.data?.data : null;
   const selectedModel = (models.data?.data ?? []).find(
     (model) => String(model.id) === String(modelVersionId),
   );
@@ -634,37 +637,37 @@ export function PerformancePage() {
         </div>
       )}
 
-      {performance.phase === 'success' && performance.data.sample.matches === 0 && (
+      {report && report.sample.matches === 0 && (
         <p className="rounded-lg border border-dashed border-slate-300 p-6 text-center text-slate-600 dark:border-slate-700 dark:text-slate-300">
           No hay predicciones evaluadas para los filtros seleccionados.
         </p>
       )}
 
-      {performance.phase === 'success' && performance.data.sample.matches > 0 && (
+      {report && report.sample.matches > 0 && (
         <>
           <section aria-label="Resumen de rendimiento" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             <MetricCard
               label="Partidos evaluados"
-              value={performance.data.sample.matches}
-              hint={`${performance.data.sample.selections} selecciones`}
+              value={report.sample.matches}
+              hint={`${report.sample.selections} selecciones`}
             />
             <MetricCard
               label="Cobertura"
-              value={pct(performance.data.coverage.ratio)}
-              hint={`${performance.data.coverage.evaluatedMatches} de ${performance.data.coverage.finishedMatches} finalizados`}
+              value={pct(report.coverage.ratio)}
+              hint={`${report.coverage.evaluatedMatches} de ${report.coverage.finishedMatches} finalizados`}
             />
-            <MetricCard label="Brier global" value={num(performance.data.overall.brier)} hint="media por selección" />
-            <MetricCard label="Log loss global" value={num(performance.data.overall.logLoss)} hint="media por selección" />
-            <MetricCard label="Acierto global" value={pct(performance.data.overall.accuracy)} hint="no mide calibración" />
+            <MetricCard label="Brier global" value={num(report.overall.brier)} hint="media por selección" />
+            <MetricCard label="Log loss global" value={num(report.overall.logLoss)} hint="media por selección" />
+            <MetricCard label="Acierto global" value={pct(report.overall.accuracy)} hint="no mide calibración" />
           </section>
 
           <p className="text-xs text-slate-500 dark:text-slate-400">
             Versión evaluada: {selectedModel ? `${selectedModel.modelId} v${selectedModel.version}` : '—'} ·{' '}
-            {performance.data.sample.void} registro(s) void (aplazados/cancelados).
+            {report.sample.void} registro(s) void (aplazados/cancelados).
           </p>
 
-          {performance.data.calibration.length > 0 && (
-            <CalibrationSection bins={performance.data.calibration} />
+          {report.calibration.length > 0 && (
+            <CalibrationSection bins={report.calibration} />
           )}
 
           <Card>
@@ -672,17 +675,17 @@ export function PerformancePage() {
               <CardTitle>Métricas por mercado</CardTitle>
             </CardHeader>
             <CardContent>
-              <MarketTable markets={performance.data.markets} />
+              <MarketTable markets={report.markets} />
             </CardContent>
           </Card>
 
-          <MarketChart markets={performance.data.markets} />
+          <MarketChart markets={report.markets} />
 
-          <CompetitionBreakdown byCompetition={performance.data.byCompetition} />
+          <CompetitionBreakdown byCompetition={report.byCompetition} />
 
           <BaselineComparison
-            comparison={performance.data.baselineComparison}
-            markets={performance.data.markets}
+            comparison={report.baselineComparison}
+            markets={report.markets}
           />
 
           <HistoryTable
@@ -694,7 +697,7 @@ export function PerformancePage() {
           <section aria-label="Limitaciones" className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
             <p className="font-medium">Cómo leer estas métricas</p>
             <ul className="mt-1 list-disc space-y-1 pl-5">
-              {performance.data.limitations.map((limitation) => (
+              {report.limitations.map((limitation) => (
                 <li key={limitation}>{limitation}</li>
               ))}
             </ul>
